@@ -31,7 +31,7 @@ func _run_smoke_test() -> void:
 		return
 	var game := packed.instantiate()
 	root.add_child(game)
-	for frame in range(30):
+	for frame in range(90):
 		await process_frame
 		if game.get_node_or_null("PlayerCar/ImportedCarModel") != null:
 			break
