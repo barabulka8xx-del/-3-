@@ -31,8 +31,7 @@ var _is_playing := false
 var _world_built := false
 
 func _ready() -> void:
-	await get_tree().process_frame
-	_initialize_game()
+	get_tree().create_timer(0.1).timeout.connect(_initialize_game, CONNECT_ONE_SHOT)
 
 func _initialize_game() -> void:
 	randomize()
