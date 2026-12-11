@@ -26,6 +26,7 @@ func _ready() -> void:
 	_ui.connect("camera_requested", Callable(self, "_toggle_camera"))
 	_ui.connect("weather_requested", Callable(self, "_cycle_weather"))
 	_ui.connect("day_requested", Callable(self, "_cycle_day"))
+	_ui.connect("pause_requested", Callable(self, "_pause_game"))
 	_ui.connect("resume_requested", Callable(self, "_resume_game"))
 	_ui.connect("restart_requested", Callable(self, "_restart_game"))
 	_ui.connect("menu_requested", Callable(self, "_return_to_menu"))
@@ -128,6 +129,11 @@ func _start_game() -> void:
 		_car.angular_velocity = Vector3.ZERO
 		_car.call_deferred("set_menu_camera", false)
 	_ui.call("show_hud")
+
+func _pause_game() -> void:
+	_is_playing = false
+	if is_instance_valid(_car):
+		_car.freeze = true
 
 func _resume_game() -> void:
 	_is_playing = true
