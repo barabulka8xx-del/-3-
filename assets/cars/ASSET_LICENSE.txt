@@ -1,0 +1,11 @@
+RedX vehicle assets
+
+The GLB vehicle models in this directory are from Kenney's Car Kit:
+https://kenney.nl/assets/car-kit
+
+Original creator: Kenney (kenney.nl)
+License: Creative Commons CC0 1.0 Universal
+License text: https://creativecommons.org/publicdomain/zero/1.0/
+
+The assets may be used and modified in personal and commercial projects.
+Attribution is not required; credit is included here as a courtesy.
