@@ -5,18 +5,42 @@ const CAR_NAMES := ["REDLINE GT", "NIGHTFALL", "VORTEX S", "RANGER X", "STREET R
 var _controls: Node
 var _car: RigidBody3D
 var _car_index := 0
+var _weather_index := 0
+var _day_clock := 0.28
+var _sun: DirectionalLight3D
+var _environment: WorldEnvironment
 
 func _ready() -> void:
+	_sun = get_node_or_null("Sun")
+	_environment = get_node_or_null("WorldEnvironment")
 	_build_test_world()
 	_controls = Node.new()
 	_controls.set_script(load("res://scripts/mobile_controls.gd"))
 	add_child(_controls)
 	_controls.connect("car_change_requested", Callable(self, "_change_car"))
+	_controls.connect("camera_toggle_requested", Callable(self, "_toggle_camera"))
+	_controls.connect("weather_cycle_requested", Callable(self, "_cycle_weather"))
 	_spawn_car()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_day_clock = fposmod(_day_clock + delta / 420.0, 1.0)
+	if is_instance_valid(_sun):
+		_sun.rotation_degrees.x = lerpf(-12.0, -348.0, _day_clock)
+		_sun.light_energy = lerpf(0.18, 1.25, clampf(sin(_day_clock * PI), 0.0, 1.0))
+	if is_instance_valid(_environment) and _environment.environment:
+		_environment.environment.ambient_light_energy = lerpf(0.28, 0.82, clampf(sin(_day_clock * PI), 0.0, 1.0))
 	if is_instance_valid(_car) and is_instance_valid(_controls):
 		_controls.call("update_vehicle", _car)
+
+func _toggle_camera() -> void:
+	if is_instance_valid(_car):
+		_car.call("toggle_camera")
+
+func _cycle_weather() -> void:
+	_weather_index = (_weather_index + 1) % 3
+	var weather := get_node_or_null("WeatherController")
+	if weather:
+		weather.call("set_weather", _weather_index)
 
 func _change_car(direction: int) -> void:
 	_car_index = posmod(_car_index + direction, CAR_NAMES.size())
