@@ -2,35 +2,95 @@ extends Node3D
 
 const CAR_SCENE := preload("res://scenes/vehicle.tscn")
 const CAR_NAMES := ["REDLINE GT", "NIGHTFALL", "VORTEX S", "RANGER X", "STREET RS", "ECLIPSE", "THUNDER", "NOVA GT", "APEX R", "PHANTOM"]
-var _controls: Node
+var _ui: Node
 var _car: RigidBody3D
 var _car_index := 0
 var _weather_index := 0
+var _day_index := 0
 var _day_clock := 0.28
 var _sun: DirectionalLight3D
 var _environment: WorldEnvironment
+var _podium: MeshInstance3D
+var _is_playing := false
+var _world_built := false
 
 func _ready() -> void:
-	_sun = get_node_or_null("Sun")
-	_environment = get_node_or_null("WorldEnvironment")
-	_build_test_world()
-	_controls = Node.new()
-	_controls.set_script(load("res://scripts/mobile_controls.gd"))
-	add_child(_controls)
-	_controls.connect("car_change_requested", Callable(self, "_change_car"))
-	_controls.connect("camera_toggle_requested", Callable(self, "_toggle_camera"))
-	_controls.connect("weather_cycle_requested", Callable(self, "_cycle_weather"))
+	randomize()
+	_car_index = randi_range(0, CAR_NAMES.size() - 1)
+	_ui = Node.new()
+	_ui.set_script(load("res://scripts/ui_controller.gd"))
+	add_child(_ui)
+	_ui.car_index = _car_index
+	_ui.connect("play_requested", Callable(self, "_start_game"))
+	_ui.connect("car_change_requested", Callable(self, "_change_car"))
+	_ui.connect("camera_requested", Callable(self, "_toggle_camera"))
+	_ui.connect("weather_requested", Callable(self, "_cycle_weather"))
+	_ui.connect("day_requested", Callable(self, "_cycle_day"))
+	_ui.connect("resume_requested", Callable(self, "_resume_game"))
+	_ui.connect("restart_requested", Callable(self, "_restart_game"))
+	_ui.connect("menu_requested", Callable(self, "_return_to_menu"))
 	_spawn_car()
+	_build_podium()
 
 func _process(delta: float) -> void:
-	_day_clock = fposmod(_day_clock + delta / 420.0, 1.0)
-	if is_instance_valid(_sun):
-		_sun.rotation_degrees.x = lerpf(-12.0, -348.0, _day_clock)
-		_sun.light_energy = lerpf(0.18, 1.25, (sin(TAU * _day_clock - PI * 0.5) + 1.0) * 0.5)
-	if is_instance_valid(_environment) and _environment.environment:
-		_environment.environment.ambient_light_energy = lerpf(0.28, 0.82, clampf(sin(_day_clock * PI), 0.0, 1.0))
-	if is_instance_valid(_car) and is_instance_valid(_controls):
-		_controls.call("update_vehicle", _car)
+	if not _is_playing and is_instance_valid(_car):
+		_car.rotate_y(delta * 0.42)
+	if _is_playing:
+		_day_clock = fposmod(_day_clock + delta / 420.0, 1.0)
+		if is_instance_valid(_sun):
+			_sun.rotation_degrees.x = lerpf(-12.0, -348.0, _day_clock)
+			_sun.light_energy = lerpf(0.18, 1.25, (sin(TAU * _day_clock - PI * 0.5) + 1.0) * 0.5)
+		if is_instance_valid(_environment) and _environment.environment:
+			_environment.environment.ambient_light_energy = lerpf(0.28, 0.82, (sin(TAU * _day_clock - PI * 0.5) + 1.0) * 0.5)
+		if is_instance_valid(_car):
+			_ui.call("update_speed", _car.linear_velocity.length() * 3.6)
+
+func _build_podium() -> void:
+	_podium = MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 3.2
+	mesh.bottom_radius = 3.5
+	mesh.height = 0.42
+	mesh.radial_segments = 64
+	_podium.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.035, 0.055, 0.075)
+	mat.metallic = 0.68
+	mat.roughness = 0.25
+	_podium.material_override = mat
+	_podium.position = Vector3(0, -0.05, 0)
+	add_child(_podium)
+	var ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 3.36
+	ring_mesh.outer_radius = 3.43
+	ring.mesh = ring_mesh
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = Color(0.98, 0.24, 0.1)
+	ring_mat.emission_enabled = true
+	ring_mat.emission = Color(0.8, 0.12, 0.035)
+	ring_mat.emission_energy_multiplier = 1.2
+	ring.material_override = ring_mat
+	ring.position.y = 0.18
+	add_child(ring)
+
+func _spawn_car() -> void:
+	if is_instance_valid(_car):
+		_car.queue_free()
+	_car = CAR_SCENE.instantiate()
+	_car.set("car_index", _car_index)
+	add_child(_car)
+	_car.global_position = Vector3(0, 0.55 if not _is_playing else 0.1, 0)
+	_car.freeze = not _is_playing
+	_car.linear_velocity = Vector3.ZERO
+	_car.angular_velocity = Vector3.ZERO
+	_car.call_deferred("set_menu_camera", not _is_playing)
+
+func _change_car(direction: int) -> void:
+	_car_index = posmod(_car_index + direction, CAR_NAMES.size())
+	_spawn_car()
+	if _ui:
+		_ui.car_index = _car_index
 
 func _toggle_camera() -> void:
 	if is_instance_valid(_car):
@@ -42,21 +102,59 @@ func _cycle_weather() -> void:
 	if weather:
 		weather.call("set_weather", _weather_index)
 
-func _change_car(direction: int) -> void:
-	_car_index = posmod(_car_index + direction, CAR_NAMES.size())
-	_spawn_car()
-	_controls.call("set_car_name", _car_index)
+func _cycle_day() -> void:
+	_day_index = (_day_index + 1) % 3
+	_day_clock = [0.28, 0.52, 0.78][_day_index]
+	if is_instance_valid(_sun):
+		_sun.rotation_degrees.x = [-48.0, -5.0, -155.0][_day_index]
 
-func _spawn_car() -> void:
-	var spawn_position := Vector3(0, 0.05, 0)
+func _start_game() -> void:
+	if not _world_built:
+		_build_test_world()
+		_sun = get_node_or_null("Sun")
+		_environment = get_node_or_null("WorldEnvironment")
+		_world_built = true
+		if is_instance_valid(_podium):
+			_podium.visible = false
+		for child in get_children():
+			if child != _car and child != _ui and child != _podium:
+				child.visible = true
+	_is_playing = true
 	if is_instance_valid(_car):
-		spawn_position = _car.global_position + Vector3(0, 0.1, 0)
-		_car.queue_free()
-	_car = CAR_SCENE.instantiate()
-	_car.set("car_index", _car_index)
-	add_child(_car)
-	_car.global_position = spawn_position
-	_controls.call("set_car_name", _car_index)
+		_car.freeze = false
+		_car.global_position = Vector3(0, 0.6, 0)
+		_car.rotation = Vector3.ZERO
+		_car.linear_velocity = Vector3.ZERO
+		_car.angular_velocity = Vector3.ZERO
+		_car.call_deferred("set_menu_camera", false)
+	_ui.call("show_hud")
+
+func _resume_game() -> void:
+	_is_playing = true
+	if is_instance_valid(_car):
+		_car.freeze = false
+
+func _restart_game() -> void:
+	if is_instance_valid(_car):
+		_car.freeze = false
+		_car.global_position = Vector3(0, 0.6, 0)
+		_car.rotation = Vector3.ZERO
+		_car.linear_velocity = Vector3.ZERO
+		_car.angular_velocity = Vector3.ZERO
+	_is_playing = true
+
+func _return_to_menu() -> void:
+	_is_playing = false
+	if is_instance_valid(_car):
+		_car.freeze = true
+		_car.global_position = Vector3(0, 0.55, 0)
+		_car.rotation = Vector3.ZERO
+		_car.call_deferred("set_menu_camera", true)
+	if is_instance_valid(_podium):
+		_podium.visible = true
+	for child in get_children():
+		if child != _car and child != _ui and child != _podium:
+			child.visible = false
 
 func _build_test_world() -> void:
 	var ground := StaticBody3D.new()
