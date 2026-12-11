@@ -153,6 +153,7 @@ func _spawn_car() -> void:
 		_car.queue_free()
 	_car = CAR_SCENE.instantiate()
 	_car.set("car_index", _car_index)
+	_car.set("menu_mode", not _is_playing)
 	call_deferred("add_child", _car)
 	_car.global_position = Vector3(0, 0.18 if not _is_playing else 0.65, 0)
 	_car.freeze = not _is_playing
