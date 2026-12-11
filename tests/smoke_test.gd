@@ -54,7 +54,7 @@ func _run_smoke_test() -> void:
 		_fail("World geometry was not generated")
 		return
 	var terrain_collision := world.get_node_or_null("Ground/TerrainCollision") as CollisionShape3D
-	if terrain_collision == null or not (terrain_collision.shape is ConcavePolygonShape3D):
+	if terrain_collision == null or not (terrain_collision.shape is HeightMapShape3D):
 		_fail("Rolling terrain collision mesh was not generated")
 		return
 	await create_timer(1.5).timeout
