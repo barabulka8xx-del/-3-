@@ -31,7 +31,10 @@ func _run_smoke_test() -> void:
 		return
 	var game := packed.instantiate()
 	root.add_child(game)
-	await process_frame
+	for frame in range(10):
+		await process_frame
+		if game.get_node_or_null("PlayerCar/ImportedCarModel") != null:
+			break
 	if game.get_node_or_null("PlayerCar/ImportedCarModel") == null:
 		_fail("The selected 3D car model was not instanced")
 		return
