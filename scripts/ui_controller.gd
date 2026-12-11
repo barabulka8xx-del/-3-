@@ -26,6 +26,7 @@ var car_label: Label
 var setting_quality := 3
 var setting_fps := 60
 var setting_sensitivity := 5
+var _settings_from_pause := false
 
 func _ready() -> void:
 	layer = CanvasLayer.new()
@@ -169,6 +170,7 @@ func _change_car(direction: int) -> void:
 
 func show_settings() -> void:
 	current_screen = "settings"
+	_apply_settings()
 	_clear()
 	_background("НАСТРОЙКИ", "НАСТРОЙ ИГРУ ПОД СВОЙ ТЕЛЕФОН")
 	_panel(root, Rect2(48, 270, 624, 610))
@@ -227,8 +229,8 @@ func show_pause() -> void:
 	_button(root, "В ГЛАВНОЕ МЕНЮ", Rect2(372, 726, 276, 66), _menu_pressed)
 
 func show_settings_from_pause() -> void:
+	_settings_from_pause = true
 	show_settings()
-	_button(root, "НАЗАД В ПАУЗУ", Rect2(72, 1030, 576, 64), func(): show_pause())
 
 func _bind_hold(button: Button, action: String) -> void:
 	button.button_down.connect(func(): Input.action_press(action))
@@ -274,3 +276,27 @@ func _restart_pressed() -> void:
 func _menu_pressed() -> void:
 	menu_requested.emit()
 	show_main_menu()
+
+func _settings_back() -> void:
+	if _settings_from_pause:
+		_settings_from_pause = false
+		show_pause()
+	else:
+		show_main_menu()
+
+func _apply_settings() -> void:
+	Engine.max_fps = setting_fps
+	var scales := [0.62, 0.75, 0.88, 1.0]
+	get_viewport().scaling_3d_scale = scales[setting_quality]
+
+func _settings_back() -> void:
+	if _settings_from_pause:
+		_settings_from_pause = false
+		show_pause()
+	else:
+		show_main_menu()
+
+func _apply_settings() -> void:
+	Engine.max_fps = setting_fps
+	var scales := [0.62, 0.75, 0.88, 1.0]
+	get_viewport().scaling_3d_scale = scales[setting_quality]
