@@ -31,7 +31,7 @@ var _is_playing := false
 var _world_built := false
 
 func _ready() -> void:
-	get_tree().create_timer(0.1).timeout.connect(_initialize_game, CONNECT_ONE_SHOT)
+	call_deferred("_initialize_game")
 
 func _initialize_game() -> void:
 	randomize()
@@ -39,7 +39,7 @@ func _initialize_game() -> void:
 	_ui = Node.new()
 	_ui.name = "RedXUI"
 	_ui.set_script(load("res://scripts/ui_controller.gd"))
-	add_child(_ui)
+	call_deferred("add_child", _ui)
 	_ui.set("car_index", _car_index)
 	_ui.connect("play_requested", Callable(self, "_start_game"))
 	_ui.connect("car_change_requested", Callable(self, "_change_car"))
@@ -74,7 +74,7 @@ func _build_showroom() -> void:
 	_menu_camera.position = Vector3(8.8, 5.4, 11.5)
 	_menu_camera.fov = 43.0
 	_menu_camera.current = true
-	add_child(_menu_camera)
+	call_deferred("add_child", _menu_camera)
 	_menu_camera.look_at(Vector3(0, 0.9, 0), Vector3.UP)
 	for data in [
 		[Vector3(2.5, 7.0, 4.0), Color(0.72, 0.86, 1.0), 2.2, 18.0],
@@ -127,7 +127,7 @@ func _build_podium() -> void:
 	_podium.material_override = mat
 	_podium.position = Vector3(0, -0.05, 0)
 	_podium.add_to_group("redx_showroom")
-	add_child(_podium)
+	call_deferred("add_child", _podium)
 	var ring := MeshInstance3D.new()
 	var ring_mesh := TorusMesh.new()
 	ring_mesh.inner_radius = 3.36
@@ -141,14 +141,14 @@ func _build_podium() -> void:
 	ring.material_override = ring_mat
 	ring.position.y = 0.18
 	ring.add_to_group("redx_showroom")
-	add_child(ring)
+	call_deferred("add_child", ring)
 
 func _spawn_car() -> void:
 	if is_instance_valid(_car):
 		_car.queue_free()
 	_car = CAR_SCENE.instantiate()
 	_car.set("car_index", _car_index)
-	add_child(_car)
+	call_deferred("add_child", _car)
 	_car.global_position = Vector3(0, 0.18 if not _is_playing else 0.65, 0)
 	_car.freeze = not _is_playing
 	_car.linear_velocity = Vector3.ZERO
