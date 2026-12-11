@@ -31,7 +31,7 @@ var _is_playing := false
 var _world_built := false
 
 func _ready() -> void:
-	call_deferred("_initialize_game")
+	get_tree().create_timer(0.1).timeout.connect(_initialize_game, CONNECT_ONE_SHOT)
 
 func _initialize_game() -> void:
 	randomize()
@@ -75,7 +75,7 @@ func _build_showroom() -> void:
 	_menu_camera.fov = 43.0
 	_menu_camera.current = true
 	call_deferred("add_child", _menu_camera)
-	_menu_camera.look_at(Vector3(0, 0.9, 0), Vector3.UP)
+	_menu_camera.call_deferred("look_at", Vector3(0, 0.9, 0), Vector3.UP)
 	for data in [
 		[Vector3(2.5, 7.0, 4.0), Color(0.72, 0.86, 1.0), 2.2, 18.0],
 		[Vector3(-5.0, 4.5, -3.0), Color(0.08, 0.58, 1.0), 3.0, 15.0],
