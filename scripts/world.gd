@@ -75,7 +75,7 @@ func _build_showroom() -> void:
 	_menu_camera.fov = 43.0
 	_menu_camera.current = true
 	call_deferred("add_child", _menu_camera)
-	_menu_camera.call_deferred("look_at", Vector3(0, 0.9, 0), Vector3.UP)
+	_menu_camera.rotation = Vector3(-0.30, 0.65, 0)
 	for data in [
 		[Vector3(2.5, 7.0, 4.0), Color(0.72, 0.86, 1.0), 2.2, 18.0],
 		[Vector3(-5.0, 4.5, -3.0), Color(0.08, 0.58, 1.0), 3.0, 15.0],
