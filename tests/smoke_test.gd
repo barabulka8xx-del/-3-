@@ -35,6 +35,11 @@ func _run_smoke_test() -> void:
 	if game.get_node_or_null("PlayerCar/ImportedCarModel") == null:
 		_fail("The selected 3D car model was not instanced")
 		return
+	var player_car := game.get_node("PlayerCar")
+	var suspension_rays: Array = player_car.get("_wheel_rays")
+	if suspension_rays.size() != 4:
+		_fail("Four suspension raycasts were not created")
+		return
 	if not game.has_method("_start_game"):
 		_fail("Main world controller is missing")
 		return
@@ -46,6 +51,10 @@ func _run_smoke_test() -> void:
 		return
 	if world.get_node_or_null("Ground") == null or world.get_child_count() < 100:
 		_fail("World geometry was not generated")
+		return
+	var terrain_collision := world.get_node_or_null("Ground/CollisionShape3D") as CollisionShape3D
+	if terrain_collision == null or not (terrain_collision.shape is ConcavePolygonShape3D):
+		_fail("Rolling terrain collision mesh was not generated")
 		return
 	print("REDX SMOKE TEST PASSED: 10 car assets, showroom model, and playable 3D world loaded.")
 	quit(0)
