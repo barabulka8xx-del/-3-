@@ -1,0 +1,51 @@
+extends SceneTree
+
+const CAR_PATHS := [
+	"res://assets/cars/hatchback-sports.glb",
+	"res://assets/cars/race.glb",
+	"res://assets/cars/race-future.glb",
+	"res://assets/cars/sedan-sports.glb",
+	"res://assets/cars/sedan.glb",
+	"res://assets/cars/suv-luxury.glb",
+	"res://assets/cars/suv.glb",
+	"res://assets/cars/van.glb",
+	"res://assets/cars/delivery-flat.glb",
+	"res://assets/cars/truck-flat.glb"
+]
+
+func _initialize() -> void:
+	call_deferred("_run_smoke_test")
+
+func _fail(message: String) -> void:
+	push_error("REDX SMOKE TEST FAILED: " + message)
+	quit(1)
+
+func _run_smoke_test() -> void:
+	for path in CAR_PATHS:
+		if not ResourceLoader.exists(path) or load(path) == null:
+			_fail("Missing or unloadable vehicle asset: " + path)
+			return
+	var packed := load("res://scenes/main.tscn") as PackedScene
+	if packed == null:
+		_fail("Main scene could not be loaded")
+		return
+	var game := packed.instantiate()
+	root.add_child(game)
+	await process_frame
+	if game.get_node_or_null("PlayerCar/ImportedCarModel") == null:
+		_fail("The selected 3D car model was not instanced")
+		return
+	if not game.has_method("_start_game"):
+		_fail("Main world controller is missing")
+		return
+	game.call("_start_game")
+	await process_frame
+	var world := game.get_node_or_null("PlayableWorld")
+	if world == null or not world.visible:
+		_fail("Playable 3D world did not appear after Play")
+		return
+	if world.get_node_or_null("Ground") == null or world.get_child_count() < 100:
+		_fail("World geometry was not generated")
+		return
+	print("REDX SMOKE TEST PASSED: 10 car assets, showroom model, and playable 3D world loaded.")
+	quit(0)
