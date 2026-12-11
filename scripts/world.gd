@@ -60,6 +60,8 @@ func _build_test_world() -> void:
 	_build_mountains()
 	_build_city_details()
 	_build_roadside_props()
+	_build_coast_and_hills()
+	_build_intersection()
 
 func _build_road() -> void:
 	var asphalt := StandardMaterial3D.new()
@@ -263,3 +265,86 @@ func _build_roadside_props() -> void:
 		rail.material_override = rail_mat
 		rail.position = Vector3(side * 9.2, 0.65, 0)
 		add_child(rail)
+
+func _build_coast_and_hills() -> void:
+	var sand := StandardMaterial3D.new()
+	sand.albedo_color = Color(0.72, 0.62, 0.42)
+	sand.roughness = 0.95
+	var beach := MeshInstance3D.new()
+	var beach_mesh := PlaneMesh.new()
+	beach_mesh.size = Vector2(58, 220)
+	beach.mesh = beach_mesh
+	beach.material_override = sand
+	beach.position = Vector3(78, 0.015, 0)
+	add_child(beach)
+	var water := MeshInstance3D.new()
+	var water_mesh := PlaneMesh.new()
+	water_mesh.size = Vector2(70, 220)
+	water.mesh = water_mesh
+	var water_mat := StandardMaterial3D.new()
+	water_mat.albedo_color = Color(0.035, 0.29, 0.43)
+	water_mat.metallic = 0.18
+	water_mat.roughness = 0.19
+	water.material_override = water_mat
+	water.position = Vector3(142, -0.12, 0)
+	add_child(water)
+	var hill_mat := StandardMaterial3D.new()
+	hill_mat.albedo_color = Color(0.18, 0.31, 0.16)
+	hill_mat.roughness = 1.0
+	for i in range(12):
+		var hill := MeshInstance3D.new()
+		var hill_mesh := SphereMesh.new()
+		hill_mesh.radius = 10.0 + float(i % 4) * 3.0
+		hill_mesh.height = hill_mesh.radius * 1.1
+		hill.mesh = hill_mesh
+		hill.material_override = hill_mat
+		hill.scale = Vector3(1.5, 0.7, 1.2)
+		hill.position = Vector3(-62.0 - float(i % 3) * 8.0, 0.0, -100.0 + float(i) * 18.0)
+		add_child(hill)
+	var palm_trunk := StandardMaterial3D.new()
+	palm_trunk.albedo_color = Color(0.38, 0.23, 0.11)
+	var palm_leaf := StandardMaterial3D.new()
+	palm_leaf.albedo_color = Color(0.08, 0.32, 0.16)
+	for i in range(9):
+		var z := -78.0 + float(i) * 19.0
+		var trunk := MeshInstance3D.new()
+		var trunk_mesh := CylinderMesh.new()
+		trunk_mesh.top_radius = 0.13
+		trunk_mesh.bottom_radius = 0.22
+		trunk_mesh.height = 5.0
+		trunk.mesh = trunk_mesh
+		trunk.material_override = palm_trunk
+		trunk.position = Vector3(55.0 + float(i % 2) * 5.0, 2.5, z)
+		add_child(trunk)
+		for frond in range(5):
+			var leaf := MeshInstance3D.new()
+			var leaf_mesh := BoxMesh.new()
+			leaf_mesh.size = Vector3(0.18, 0.08, 2.7)
+			leaf.mesh = leaf_mesh
+			leaf.material_override = palm_leaf
+			leaf.position = Vector3(trunk.position.x, 5.0, z)
+			leaf.rotation.y = TAU * float(frond) / 5.0
+			leaf.rotation.x = -0.28
+			add_child(leaf)
+
+func _build_intersection() -> void:
+	var asphalt := StandardMaterial3D.new()
+	asphalt.albedo_color = Color(0.055, 0.062, 0.072)
+	asphalt.roughness = 0.92
+	var branch := MeshInstance3D.new()
+	var branch_mesh := BoxMesh.new()
+	branch_mesh.size = Vector3(45, 0.12, 9)
+	branch.mesh = branch_mesh
+	branch.material_override = asphalt
+	branch.position = Vector3(-20, 0.04, -38)
+	add_child(branch)
+	var marking := StandardMaterial3D.new()
+	marking.albedo_color = Color(0.93, 0.91, 0.8)
+	for i in range(5):
+		var dash := MeshInstance3D.new()
+		var dash_mesh := BoxMesh.new()
+		dash_mesh.size = Vector3(3.4, 0.025, 0.14)
+		dash.mesh = dash_mesh
+		dash.material_override = marking
+		dash.position = Vector3(-38.0 + float(i) * 8.0, 0.115, -38)
+		add_child(dash)
