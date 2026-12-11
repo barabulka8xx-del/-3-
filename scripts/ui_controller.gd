@@ -27,6 +27,7 @@ var setting_quality := 3
 var setting_fps := 60
 var setting_sensitivity := 5
 var _settings_from_pause := false
+var _held_actions: Array[String] = []
 
 func _ready() -> void:
 	layer = CanvasLayer.new()
@@ -57,6 +58,7 @@ func _process(delta: float) -> void:
 			show_main_menu()
 
 func _clear() -> void:
+	_release_all_controls()
 	for child in root.get_children():
 		child.queue_free()
 
@@ -247,15 +249,30 @@ func show_settings_from_pause() -> void:
 	show_settings()
 
 func _bind_hold(button: Button, action: String) -> void:
-	# Finger controls stay active only while the button is held.
-	button.button_down.connect(func(): Input.action_press(action, 1.0))
-	button.button_up.connect(func(): Input.action_release(action))
-	button.mouse_exited.connect(func():
-		if Input.is_action_pressed(action):
-			Input.action_release(action)
+	# Keep the virtual control pressed only while the finger/mouse is on it.
+	button.button_down.connect(func():
+		if not _held_actions.has(action):
+			_held_actions.append(action)
+		Input.action_press(action, 1.0)
 	)
-	button.tree_exiting.connect(func(): Input.action_release(action))
-	button.focus_exited.connect(func(): Input.action_release(action))
+	button.button_up.connect(func(): _release_action(action))
+	button.mouse_exited.connect(func(): _release_action(action))
+	button.tree_exiting.connect(func(): _release_action(action))
+	button.focus_exited.connect(func(): _release_action(action))
+
+func _release_action(action: String) -> void:
+	Input.action_release(action)
+	_held_actions.erase(action)
+
+func _release_all_controls() -> void:
+	for action in _held_actions:
+		Input.action_release(action)
+	_held_actions.clear()
+	for action in ["accelerate", "brake", "steer_left", "steer_right"]:
+		Input.action_release(action)
+
+func _exit_tree() -> void:
+	_release_all_controls()
 
 func _quality_down() -> void:
 	setting_quality = posmod(setting_quality - 1, 4)
