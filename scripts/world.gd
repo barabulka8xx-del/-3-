@@ -390,6 +390,45 @@ func _build_city_edge() -> void:
 		building.rotation.y = float((i * 3) % 4) * PI * 0.5
 		_world_root.add_child(building)
 
+func _build_mountains() -> void:
+	# Layered mountain silhouettes frame the valley and coastal highway.
+	var rock_colors := [
+		Color(0.24, 0.30, 0.34),
+		Color(0.31, 0.36, 0.39),
+		Color(0.38, 0.41, 0.42),
+		Color(0.20, 0.27, 0.30)
+	]
+	var snow_mat := StandardMaterial3D.new()
+	snow_mat.albedo_color = Color(0.78, 0.84, 0.88)
+	snow_mat.roughness = 0.96
+	for i in range(24):
+		var mountain := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.0
+		mesh.bottom_radius = 18.0 + float(i % 5) * 5.0
+		mesh.height = 32.0 + float(i % 6) * 7.0
+		mesh.radial_segments = 7 + (i % 3)
+		mountain.mesh = mesh
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = rock_colors[i % rock_colors.size()]
+		mat.roughness = 1.0
+		mountain.material_override = mat
+		var side := -1.0 if i % 2 == 0 else 1.0
+		mountain.position = Vector3(side * (125.0 + float(i % 4) * 18.0), mesh.height * 0.42, -205.0 + float(i) * 17.0)
+		mountain.rotation.y = float(i % 7) * 0.61
+		_world_root.add_child(mountain)
+		if i % 3 == 0:
+			var snow := MeshInstance3D.new()
+			var cap := CylinderMesh.new()
+			cap.top_radius = 0.0
+			cap.bottom_radius = mesh.bottom_radius * 0.34
+			cap.height = mesh.height * 0.27
+			cap.radial_segments = mesh.radial_segments
+			snow.mesh = cap
+			snow.material_override = snow_mat
+			snow.position = mountain.position + Vector3(0, mesh.height * 0.34, 0)
+			_world_root.add_child(snow)
+
 func _build_city_details() -> void:
 	var window_mat := StandardMaterial3D.new()
 	window_mat.albedo_color = Color(0.13, 0.29, 0.38)
