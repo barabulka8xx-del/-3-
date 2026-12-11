@@ -184,6 +184,19 @@ func _build_car_model() -> void:
 		_box(self, Vector3(1.7, 0.18, 0.92), Vector3(0, 0.85, -1.45), red)
 		_box(self, Vector3(1.62, 0.12, 0.45), Vector3(0, 1.7, 1.7), dark)
 
+func set_menu_camera(enabled: bool) -> void:
+	if not is_instance_valid(_camera_pivot):
+		return
+	var camera := _camera_pivot.get_child(0) as Camera3D
+	if enabled:
+		camera.position = Vector3(0, 3.8, 8.5)
+		camera.rotation_degrees.x = -18
+		camera.fov = 48.0
+	else:
+		camera.position = Vector3(0, 2.6, 7.2)
+		camera.rotation_degrees.x = -12
+		camera.fov = 75.0
+
 func toggle_camera() -> void:
 	if not is_instance_valid(_camera_pivot):
 		return
