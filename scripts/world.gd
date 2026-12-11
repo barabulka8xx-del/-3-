@@ -88,7 +88,7 @@ func _build_showroom() -> void:
 		light.light_energy = data[2]
 		light.omni_range = data[3]
 		light.add_to_group("redx_showroom")
-		call_deferred("add_child", light)
+		add_child(light)
 	var floor := MeshInstance3D.new()
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(80, 80)
@@ -100,7 +100,7 @@ func _build_showroom() -> void:
 	floor.material_override = floor_mat
 	floor.add_to_group("redx_showroom")
 	floor.position.y = -0.31
-	call_deferred("add_child", floor)
+	add_child(floor)
 	var wall := MeshInstance3D.new()
 	var wall_mesh := PlaneMesh.new()
 	wall_mesh.size = Vector2(80, 28)
@@ -110,7 +110,7 @@ func _build_showroom() -> void:
 	wall_mat.albedo_color = Color(0.012, 0.022, 0.036)
 	wall.material_override = wall_mat
 	wall.position = Vector3(0, 13.5, -8.0)
-	call_deferred("add_child", wall)
+	add_child(wall)
 
 func _activate_showroom_camera() -> void:
 	if is_instance_valid(_menu_camera) and _menu_camera.is_inside_tree():
@@ -132,7 +132,7 @@ func _build_podium() -> void:
 	_podium.material_override = mat
 	_podium.position = Vector3(0, -0.05, 0)
 	_podium.add_to_group("redx_showroom")
-	call_deferred("add_child", _podium)
+	add_child(_podium)
 	var ring := MeshInstance3D.new()
 	var ring_mesh := TorusMesh.new()
 	ring_mesh.inner_radius = 3.36
@@ -146,7 +146,7 @@ func _build_podium() -> void:
 	ring.material_override = ring_mat
 	ring.position.y = 0.18
 	ring.add_to_group("redx_showroom")
-	call_deferred("add_child", ring)
+	add_child(ring)
 
 func _spawn_car() -> void:
 	if is_instance_valid(_car):
@@ -318,7 +318,7 @@ func _build_test_world() -> void:
 	_build_roadside_props()
 	_build_coast_and_hills()
 	_build_intersection()
-	call_deferred("add_child", _world_root)
+	add_child(_world_root)
 
 func _build_road() -> void:
 	var asphalt := StandardMaterial3D.new()
