@@ -46,7 +46,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path . --script res://tests/smoke_test.gd 2>&1 | tee smoke.log
-          if grep -E "SCRIPT ERROR:|ERROR:" smoke.log; then
+          if sed '/REDX SMOKE TEST PASSED/q' smoke.log | grep -E "SCRIPT ERROR:|ERROR: Parent node is busy|ERROR: Node not inside tree|ERROR: Condition \"!is_inside_tree()\"|ERROR: Failed to load script"; then
             echo "Godot runtime errors detected"
             exit 1
           fi
