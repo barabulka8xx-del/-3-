@@ -29,16 +29,13 @@ var setting_sensitivity := 5
 var _settings_from_pause := false
 
 func _ready() -> void:
-	get_tree().create_timer(0.1).timeout.connect(_initialize_ui, CONNECT_ONE_SHOT)
-
-func _initialize_ui() -> void:
 	layer = CanvasLayer.new()
 	layer.layer = 30
-	add_child(layer)
 	root = Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(root)
+	call_deferred("add_child", layer)
 	show_loading()
 
 func _process(delta: float) -> void:
