@@ -144,7 +144,7 @@ func _spawn_car() -> void:
 	_car = CAR_SCENE.instantiate()
 	_car.set("car_index", _car_index)
 	add_child(_car)
-	_car.global_position = Vector3(0, 0.55 if not _is_playing else 0.1, 0)
+	_car.global_position = Vector3(0, 0.18 if not _is_playing else 0.65, 0)
 	_car.freeze = not _is_playing
 	_car.linear_velocity = Vector3.ZERO
 	_car.angular_velocity = Vector3.ZERO
@@ -220,7 +220,7 @@ func _return_to_menu() -> void:
 	_is_playing = false
 	if is_instance_valid(_car):
 		_car.freeze = true
-		_car.global_position = Vector3(0, 0.55, 0)
+		_car.global_position = Vector3(0, 0.18, 0)
 		_car.rotation = Vector3.ZERO
 		_car.call_deferred("set_menu_camera", true)
 	if is_instance_valid(_podium):
