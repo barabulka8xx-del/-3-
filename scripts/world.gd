@@ -255,7 +255,6 @@ func _build_test_world() -> void:
 	add_child(_world_root)
 	var ground := StaticBody3D.new()
 	ground.name = "Ground"
-	_world_root.add_child(ground)
 	var terrain_surface := SurfaceTool.new()
 	terrain_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var terrain_resolution := 80
@@ -290,6 +289,7 @@ func _build_test_world() -> void:
 	terrain_collision.data = terrain_mesh.get_faces()
 	floor_shape.shape = terrain_collision
 	ground.add_child(floor_shape)
+	_world_root.add_child(ground)
 	_build_road()
 	_build_road_network()
 	_build_lamps()
