@@ -3,7 +3,8 @@ extends RigidBody3D
 @export var engine_force := 10500.0
 @export var steering_torque := 2400.0
 @export var max_speed := 43.0
-@export var lateral_grip := 7.0
+@export var lateral_grip := 5.8
+@export var downforce_strength := 1.35
 
 @export_range(0, 9) var car_index := 0
 var _camera_pivot: Node3D
@@ -25,9 +26,9 @@ func _physics_process(delta: float) -> void:
 		apply_central_force(forward * throttle * engine_force)
 	if brake_input > 0.0 and abs(forward_speed) > 0.05:
 		apply_central_force(-forward * sign(forward_speed) * brake_input * engine_force * 1.65)
-	apply_central_force(Vector3.DOWN * clampf(linear_velocity.length_squared() * 2.2, 0.0, 9000.0))
+	apply_central_force(Vector3.DOWN * clampf(linear_velocity.length_squared() * downforce_strength, 0.0, 5200.0))
 	if abs(forward_speed) > 0.15:
-		var steering_strength := clampf(abs(forward_speed) / 8.0, 0.35, 1.0)
+		var steering_strength := clampf(abs(forward_speed) / 13.0, 0.18, 1.0)
 		apply_torque(Vector3.UP * steer * steering_torque * steering_strength * sign(forward_speed))
 	var lateral := global_transform.basis.x * linear_velocity.dot(global_transform.basis.x)
 	apply_central_force(-lateral * lateral_grip * mass)
