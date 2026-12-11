@@ -5,6 +5,7 @@ extends RigidBody3D
 @export var max_speed := 43.0
 @export var lateral_grip := 7.0
 
+@export_range(0, 9) var car_index := 0
 var _camera_pivot: Node3D
 var _wheel_nodes: Array[Node3D] = []
 
@@ -20,7 +21,7 @@ func _physics_process(delta: float) -> void:
 	if abs(forward_speed) < max_speed or sign(throttle) != sign(forward_speed):
 		apply_central_force(forward * throttle * engine_force)
 	if abs(forward_speed) > 1.0:
-		apply_torque(Vector3.UP * steer * steering_torque * sign(forward_speed) * delta)
+		apply_torque(Vector3.UP * steer * steering_torque * sign(forward_speed))
 	var lateral := global_transform.basis.x * linear_velocity.dot(global_transform.basis.x)
 	apply_central_force(-lateral * lateral_grip * mass)
 	for wheel in _wheel_nodes:
@@ -44,7 +45,8 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, bevel
 	return n
 
 func _build_car_model() -> void:
-	var red := _mat(Color(0.72, 0.018, 0.032), 0.78, 0.22)
+	var paint_colors := [Color(0.82, 0.018, 0.028), Color(0.025, 0.045, 0.075), Color(0.02, 0.34, 0.72), Color(0.18, 0.2, 0.22), Color(0.8, 0.22, 0.025), Color(0.28, 0.035, 0.42), Color(0.78, 0.68, 0.12), Color(0.04, 0.48, 0.38), Color(0.72, 0.72, 0.76), Color(0.06, 0.065, 0.075)]
+	var red := _mat(paint_colors[clampi(car_index, 0, 9)], 0.78, 0.22)
 	var dark := _mat(Color(0.018, 0.024, 0.032), 0.15, 0.3)
 	var glass := _mat(Color(0.035, 0.095, 0.14), 0.55, 0.12)
 	var chrome := _mat(Color(0.55, 0.61, 0.67), 0.88, 0.2)
