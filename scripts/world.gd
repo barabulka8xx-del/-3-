@@ -2,20 +2,6 @@ extends Node3D
 
 const CAR_SCENE := preload("res://scenes/vehicle.tscn")
 const CAR_NAMES := ["REDLINE GT", "NIGHTFALL R", "VORTEX X", "APEX SEDAN", "STREET SEDAN", "ECLIPSE SUV", "THUNDER SUV", "NOVA VAN", "CARGO SPORT", "TITAN TRUCK"]
-const TREE_SCENES := [
-	preload("res://assets/environment/tree-default.glb"),
-	preload("res://assets/environment/tree-oak.glb"),
-	preload("res://assets/environment/tree-pine.glb")
-]
-const PALM_SCENE := preload("res://assets/environment/tree-palm.glb")
-const BUILDING_SCENES := [
-	preload("res://assets/environment/building-a.glb"),
-	preload("res://assets/environment/building-b.glb"),
-	preload("res://assets/environment/building-c.glb"),
-	preload("res://assets/environment/building-d.glb"),
-	preload("res://assets/environment/building-e.glb"),
-	preload("res://assets/environment/building-f.glb")
-]
 var _ui: Node
 var _car: RigidBody3D
 var _car_index := 0
@@ -243,77 +229,130 @@ func _return_to_menu() -> void:
 		if node is VisualInstance3D:
 			node.visible = true
 
+
+
+func _world_material(color: Color, metallic := 0.0, roughness := 0.65) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = roughness
+	return material
+
+func _world_box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	instance.mesh = mesh
+	instance.position = pos
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+func _world_cylinder(parent: Node3D, top_radius: float, bottom_radius: float, height: float, pos: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top_radius
+	mesh.bottom_radius = bottom_radius
+	mesh.height = height
+	mesh.radial_segments = 10
+	instance.mesh = mesh
+	instance.position = pos
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+func _world_cone(parent: Node3D, radius: float, height: float, pos: Vector3, material: Material, segments := 12) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.0
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = segments
+	instance.mesh = mesh
+	instance.position = pos
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+func _world_sphere(parent: Node3D, radius: float, pos: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	instance.mesh = mesh
+	instance.position = pos
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+func _add_road_segment(a: Vector3, b: Vector3, width: float, material: Material) -> void:
+	var direction := b - a
+	var segment := _world_box(_world_root, Vector3(width, 0.16, direction.length()), (a + b) * 0.5, material)
+	segment.rotation.y = atan2(direction.x, direction.z)
+
 func _terrain_height(x: float, z: float) -> float:
-	# Keep every drivable asphalt corridor level while the surrounding land rolls gently.
-	if absf(x) < 9.0:
+	# A broad, continuous landscape: flat road corridors, rolling foothills and a raised mountain belt.
+	var road_flat := absf(x) < 10.0
+	for road_z in [-220.0, -80.0, 80.0, 220.0]:
+		road_flat = road_flat or absf(z - road_z) < 9.0
+	if road_flat:
 		return 0.0
-	for road_z in [-138.0, -48.0, 58.0, 148.0]:
-		if absf(z - road_z) < 6.5:
-			return 0.0
-	if x > 48.0 and x < 178.0:
-		return 0.0
-	var broad := sin(x * 0.021 + z * 0.008) * 1.25
-	var rolling := cos(z * 0.026 - x * 0.017) * 0.9
-	var ridge_factor := clampf((absf(x) - 70.0) / 170.0, 0.0, 1.0)
-	var ridge := ridge_factor * (sin(z * 0.018) * 3.0 + 2.0)
-	return broad + rolling + ridge
+	var hills := sin(x * 0.010 + z * 0.006) * 3.2 + cos(z * 0.014 - x * 0.008) * 2.4
+	var west_hills := clampf((-x - 105.0) / 220.0, 0.0, 1.0)
+	var west_ridges := west_hills * (sin(z * 0.012) * 13.0 + cos(z * 0.021) * 5.0)
+	var south_rise := clampf((z - 175.0) / 180.0, 0.0, 1.0) * (sin(x * 0.014) * 7.0 + 5.0)
+	return hills + west_ridges + south_rise
 
 func _build_test_world() -> void:
 	_world_root = Node3D.new()
-	_world_root.name = "PlayableWorld"
+	_world_root.name = "RedX_OpenWorld"
 	_world_root.visible = false
 	var ground := StaticBody3D.new()
-	ground.name = "Ground"
-	var terrain_surface := SurfaceTool.new()
-	terrain_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var terrain_resolution := 80
-	var terrain_step := 480.0 / float(terrain_resolution)
-	for z_index in range(terrain_resolution):
-		for x_index in range(terrain_resolution):
-			var x0 := -240.0 + float(x_index) * terrain_step
-			var x1 := x0 + terrain_step
-			var z0 := -240.0 + float(z_index) * terrain_step
-			var z1 := z0 + terrain_step
+	ground.name = "Terrain"
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const RES := 120
+	const HALF := 360.0
+	var step := HALF * 2.0 / float(RES)
+	for zi in range(RES):
+		for xi in range(RES):
+			var x0 := -HALF + float(xi) * step
+			var x1 := x0 + step
+			var z0 := -HALF + float(zi) * step
+			var z1 := z0 + step
 			var p00 := Vector3(x0, _terrain_height(x0, z0), z0)
 			var p10 := Vector3(x1, _terrain_height(x1, z0), z0)
 			var p01 := Vector3(x0, _terrain_height(x0, z1), z1)
 			var p11 := Vector3(x1, _terrain_height(x1, z1), z1)
-			terrain_surface.add_vertex(p00)
-			terrain_surface.add_vertex(p01)
-			terrain_surface.add_vertex(p10)
-			terrain_surface.add_vertex(p10)
-			terrain_surface.add_vertex(p01)
-			terrain_surface.add_vertex(p11)
-	terrain_surface.generate_normals()
-	var terrain_mesh := terrain_surface.commit()
+			surface.add_vertex(p00); surface.add_vertex(p01); surface.add_vertex(p10)
+			surface.add_vertex(p10); surface.add_vertex(p01); surface.add_vertex(p11)
+	surface.generate_normals()
+	var terrain := MeshInstance3D.new()
+	terrain.mesh = surface.commit()
 	var grass := StandardMaterial3D.new()
-	grass.albedo_color = Color(0.105, 0.19, 0.12)
+	grass.albedo_color = Color(0.16, 0.25, 0.14)
 	grass.roughness = 1.0
-	var ground_mesh := MeshInstance3D.new()
-	ground_mesh.mesh = terrain_mesh
-	ground_mesh.material_override = grass
-	ground.add_child(ground_mesh)
-	var terrain_heights := PackedFloat32Array()
-	for z_index in range(terrain_resolution + 1):
-		for x_index in range(terrain_resolution + 1):
-			var sample_x := -240.0 + float(x_index) * terrain_step
-			var sample_z := -240.0 + float(z_index) * terrain_step
-			terrain_heights.append(_terrain_height(sample_x, sample_z))
-	var floor_shape := CollisionShape3D.new()
-	floor_shape.name = "TerrainCollision"
-	var terrain_collision := HeightMapShape3D.new()
-	terrain_collision.map_width = terrain_resolution + 1
-	terrain_collision.map_depth = terrain_resolution + 1
-	terrain_collision.map_data = terrain_heights
-	floor_shape.shape = terrain_collision
-	floor_shape.scale = Vector3(terrain_step, 1.0, terrain_step)
-	ground.add_child(floor_shape)
+	terrain.material_override = grass
+	ground.add_child(terrain)
+	var heights := PackedFloat32Array()
+	for zi in range(RES + 1):
+		for xi in range(RES + 1):
+			heights.append(_terrain_height(-HALF + float(xi) * step, -HALF + float(zi) * step))
+	var collision := CollisionShape3D.new()
+	var heightmap := HeightMapShape3D.new()
+	heightmap.map_width = RES + 1
+	heightmap.map_depth = RES + 1
+	heightmap.map_data = heights
+	collision.shape = heightmap
+	collision.scale = Vector3(step, 1.0, step)
+	ground.add_child(collision)
 	_world_root.add_child(ground)
 	_build_road()
 	_build_road_network()
 	_build_lamps()
 	_build_trees()
 	_build_city_edge()
+	_build_city_details()
 	_build_mountains()
 	_build_roadside_props()
 	_build_coast_and_hills()
@@ -321,69 +360,32 @@ func _build_test_world() -> void:
 	add_child(_world_root)
 
 func _build_road() -> void:
-	var asphalt := StandardMaterial3D.new()
-	asphalt.albedo_color = Color(0.055, 0.062, 0.072)
-	asphalt.roughness = 0.92
-	var road := MeshInstance3D.new()
-	var road_mesh := BoxMesh.new()
-	road_mesh.size = Vector3(13, 0.12, 420)
-	road.mesh = road_mesh
-	road.material_override = asphalt
-	road.position.y = 0.03
-	_world_root.add_child(road)
-	var line_mat := StandardMaterial3D.new()
-	line_mat.albedo_color = Color(0.95, 0.94, 0.82)
-	for z in range(-205, 206, 10):
-		var stripe := MeshInstance3D.new()
-		var stripe_mesh := BoxMesh.new()
-		stripe_mesh.size = Vector3(0.16, 0.025, 4.5)
-		stripe.mesh = stripe_mesh
-		stripe.material_override = line_mat
-		stripe.position = Vector3(0, 0.105, z)
-		_world_root.add_child(stripe)
-	var edge_mat := StandardMaterial3D.new()
-	edge_mat.albedo_color = Color(0.82, 0.82, 0.78)
-	for x in [-6.25, 6.25]:
-		var edge := MeshInstance3D.new()
-		var edge_mesh := BoxMesh.new()
-		edge_mesh.size = Vector3(0.12, 0.035, 420)
-		edge.mesh = edge_mesh
-		edge.material_override = edge_mat
-		edge.position = Vector3(x, 0.11, 0)
-		_world_root.add_child(edge)
+	var asphalt := _world_material(Color(0.045, 0.052, 0.061), 0.0, 0.94)
+	var road := _world_box(_world_root, Vector3(14.0, 0.16, 720.0), Vector3(0, 0.02, 0), asphalt)
+	road.name = "CoastalHighway"
+	var edge_mat := _world_material(Color(0.82, 0.81, 0.74))
+	var line_mat := _world_material(Color(0.96, 0.78, 0.22))
+	for x in [-6.75, 6.75]:
+		_world_box(_world_root, Vector3(0.16, 0.035, 720.0), Vector3(x, 0.12, 0), edge_mat)
+	for z in range(-350, 351, 12):
+		_world_box(_world_root, Vector3(0.18, 0.035, 5.2), Vector3(0, 0.13, float(z)), line_mat)
 
 func _build_road_network() -> void:
-	var asphalt := StandardMaterial3D.new()
-	asphalt.albedo_color = Color(0.052, 0.06, 0.07)
-	asphalt.roughness = 0.94
-	var marking := StandardMaterial3D.new()
-	marking.albedo_color = Color(0.88, 0.86, 0.72)
-	for z in [-138.0, -48.0, 58.0, 148.0]:
-		var road := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(300, 0.13, 10)
-		road.mesh = mesh
-		road.material_override = asphalt
-		road.position = Vector3(36, 0.035, z)
-		_world_root.add_child(road)
-		for x in range(-90, 181, 12):
-			var dash := MeshInstance3D.new()
-			var dm := BoxMesh.new()
-			dm.size = Vector3(5.0, 0.025, 0.14)
-			dash.mesh = dm
-			dash.material_override = marking
-			dash.position = Vector3(float(x), 0.12, z)
-			_world_root.add_child(dash)
-	for i in range(12):
-		var segment := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(11.0, 0.13, 18.0)
-		segment.mesh = mesh
-		segment.material_override = asphalt
-		segment.position = Vector3(90.0 + float(i) * 4.0, 0.04, -105.0 + float(i) * 16.0)
-		segment.rotation.y = deg_to_rad(-12.0)
-		_world_root.add_child(segment)
-
+	var asphalt := _world_material(Color(0.052, 0.059, 0.067), 0.0, 0.95)
+	var marking := _world_material(Color(0.91, 0.88, 0.77))
+	for z in [-220.0, -80.0, 80.0, 220.0]:
+		_add_road_segment(Vector3(-330, 0.02, z), Vector3(330, 0.02, z), 11.0, asphalt)
+		for x in range(-320, 321, 18):
+			_world_box(_world_root, Vector3(5.0, 0.035, 0.16), Vector3(float(x), 0.13, z), marking)
+	# Two diagonal scenic links make the map feel like a connected road network, not four dead-end strips.
+	var scenic := [
+		[Vector3(-245, 0.02, -330), Vector3(-155, 0.02, -220)],
+		[Vector3(150, 0.02, -220), Vector3(285, 0.02, -115)],
+		[Vector3(-265, 0.02, 220), Vector3(-175, 0.02, 330)],
+		[Vector3(155, 0.02, 220), Vector3(285, 0.02, 320)]
+	]
+	for pair in scenic:
+		_add_road_segment(pair[0], pair[1], 9.0, asphalt)
 func _build_lamps() -> void:
 	var pole_mat := StandardMaterial3D.new()
 	pole_mat.albedo_color = Color(0.12, 0.14, 0.17)
@@ -419,89 +421,100 @@ func _build_lamps() -> void:
 			bulb.position = Vector3(side * 7.45, 5.72, z)
 			_world_root.add_child(bulb)
 
+
 func _build_trees() -> void:
-	# Repeated instances of optimized, original CC0 tree models.
-	for i in range(84):
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var row := float(i / 2)
-		var x := (-112.0 - float(i % 4) * 8.0) if side < 0.0 else (24.0 + float(i % 4) * 5.5)
-		var z := -205.0 + row * 9.8
-		var tree := TREE_SCENES[i % TREE_SCENES.size()].instantiate() as Node3D
-		tree.position = Vector3(x, _terrain_height(x, z), z)
-		var scale_value := 3.25 + float(i % 3) * 0.45
-		tree.scale = Vector3.ONE * scale_value
-		tree.rotation.y = float(i % 7) * 0.73
-		var trunk_body := StaticBody3D.new()
-		var trunk_collision := CollisionShape3D.new()
-		var trunk_shape := CapsuleShape3D.new()
-		trunk_shape.radius = 0.12
-		trunk_shape.height = 1.45
-		trunk_collision.shape = trunk_shape
-		trunk_collision.position.y = 0.72
-		trunk_body.add_child(trunk_collision)
-		tree.add_child(trunk_body)
+	var trunk_mat := _world_material(Color(0.22, 0.12, 0.065), 0.0, 0.92)
+	var leaf_mats := [
+		_world_material(Color(0.075, 0.22, 0.105), 0.0, 1.0),
+		_world_material(Color(0.12, 0.29, 0.12), 0.0, 1.0),
+		_world_material(Color(0.19, 0.31, 0.13), 0.0, 1.0)
+	]
+	var pine_mat := _world_material(Color(0.045, 0.16, 0.13), 0.0, 1.0)
+	# Dense original forest in the western highlands, with clearings around the roads.
+	for i in range(190):
+		var x := -325.0 + float((i * 37) % 205)
+		var z := -335.0 + float((i * 61) % 670)
+		if absf(x) < 18.0 or absf(z + 220.0) < 14.0 or absf(z - 80.0) < 13.0:
+			continue
+		if x > -95.0 and z > -180.0 and z < 180.0:
+			continue
+		var y := _terrain_height(x, z)
+		var tree := Node3D.new()
+		tree.position = Vector3(x, y, z)
+		tree.rotation.y = float(i) * 1.71
+		var scale_v := 0.82 + float(i % 5) * 0.13
+		tree.scale = Vector3.ONE * scale_v
+		var trunk := _world_cylinder(tree, 0.20, 0.31, 3.0, Vector3(0, 1.5, 0), trunk_mat)
+		trunk.name = "Trunk"
+		if i % 4 == 0:
+			for tier in range(3):
+				var crown := _world_cone(tree, 2.15 - float(tier) * 0.42, 2.5, Vector3(0, 3.0 + float(tier) * 1.25, 0), pine_mat)
+				crown.name = "PineCrown"
+		else:
+			_world_sphere(tree, 2.0, Vector3(0, 3.55, 0), leaf_mats[i % leaf_mats.size()])
+			_world_sphere(tree, 1.45, Vector3(-0.85, 3.0, 0.1), leaf_mats[(i + 1) % leaf_mats.size()])
+			_world_sphere(tree, 1.5, Vector3(0.8, 3.05, -0.15), leaf_mats[(i + 2) % leaf_mats.size()])
 		_world_root.add_child(tree)
 
 func _build_city_edge() -> void:
-	# A small suburban district built from six different detailed 3D buildings.
-	for i in range(15):
-		var building := BUILDING_SCENES[i % BUILDING_SCENES.size()].instantiate() as Node3D
-		var row := float(i / 3)
-		var column := float(i % 3)
-		var building_x := -34.0 - column * 22.0
-		var building_z := -170.0 + row * 85.0
-		building.position = Vector3(building_x, _terrain_height(building_x, building_z), building_z)
-		building.scale = Vector3.ONE * (9.5 + float(i % 3) * 0.6)
-		building.rotation.y = float((i * 3) % 4) * PI * 0.5
-		var building_body := StaticBody3D.new()
-		var building_collision := CollisionShape3D.new()
-		var building_shape := BoxShape3D.new()
-		building_shape.size = Vector3(1.8, 1.25, 1.45)
-		building_collision.shape = building_shape
-		building_collision.position.y = 0.63
-		building_body.add_child(building_collision)
-		building.add_child(building_body)
+	# Original procedural downtown and suburbs: varied silhouettes, facade bands, windows and rooftop details.
+	var palettes := [
+		Color(0.19, 0.23, 0.27), Color(0.30, 0.32, 0.33),
+		Color(0.34, 0.25, 0.19), Color(0.15, 0.22, 0.28)
+	]
+	var glass := _world_material(Color(0.055, 0.19, 0.25), 0.48, 0.22)
+	var lit := _world_material(Color(0.95, 0.64, 0.29), 0.12, 0.3)
+	var trim := _world_material(Color(0.42, 0.46, 0.48), 0.65, 0.34)
+	for i in range(34):
+		var row := float(i / 6)
+		var col := float(i % 6)
+		var x := -205.0 + col * 24.0
+		var z := -170.0 + row * 58.0
+		if absf(z + 220.0) < 24.0:
+			z += 30.0
+		var h := 9.0 + float((i * 7) % 6) * 3.2
+		var w := 12.0 + float(i % 3) * 2.0
+		var d := 13.0 + float((i + 1) % 3) * 2.0
+		var building := Node3D.new()
+		building.position = Vector3(x, _terrain_height(x, z), z)
+		building.rotation.y = float(i % 4) * PI * 0.5
+		_world_box(building, Vector3(w, h, d), Vector3(0, h * 0.5, 0), _world_material(palettes[i % palettes.size()], 0.18, 0.72))
+		_world_box(building, Vector3(w + 0.35, 0.32, d + 0.35), Vector3(0, h + 0.16, 0), trim)
+		_world_box(building, Vector3(w * 0.72, 0.22, d * 0.72), Vector3(0, h + 0.42, 0), _world_material(Color(0.10, 0.13, 0.16), 0.55, 0.35))
+		for floor_i in range(1, int(h / 2.5)):
+			for side in [-1.0, 1.0]:
+				var window_mat: Material = lit if (i + floor_i + int(side)) % 6 == 0 else glass
+				_world_box(building, Vector3(0.12, 1.0, 1.5), Vector3(side * (w * 0.5 + 0.07), float(floor_i) * 2.5, 0), window_mat)
+				_world_box(building, Vector3(1.55, 1.0, 0.12), Vector3(0, float(floor_i) * 2.5, side * (d * 0.5 + 0.07)), window_mat)
 		_world_root.add_child(building)
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(w, h, d)
+		shape.shape = box
+		shape.position.y = h * 0.5
+		body.add_child(shape)
+		building.add_child(body)
 
 func _build_mountains() -> void:
-	# Layered mountain silhouettes frame the valley and coastal highway.
-	var rock_colors := [
-		Color(0.24, 0.30, 0.34),
-		Color(0.31, 0.36, 0.39),
-		Color(0.38, 0.41, 0.42),
-		Color(0.20, 0.27, 0.30)
+	var rock_mats := [
+		_world_material(Color(0.22, 0.27, 0.29), 0.0, 1.0),
+		_world_material(Color(0.31, 0.34, 0.34), 0.0, 1.0),
+		_world_material(Color(0.16, 0.21, 0.23), 0.0, 1.0)
 	]
-	var snow_mat := StandardMaterial3D.new()
-	snow_mat.albedo_color = Color(0.78, 0.84, 0.88)
-	snow_mat.roughness = 0.96
-	for i in range(24):
-		var mountain := MeshInstance3D.new()
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = 0.0
-		mesh.bottom_radius = 18.0 + float(i % 5) * 5.0
-		mesh.height = 32.0 + float(i % 6) * 7.0
-		mesh.radial_segments = 7 + (i % 3)
-		mountain.mesh = mesh
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = rock_colors[i % rock_colors.size()]
-		mat.roughness = 1.0
-		mountain.material_override = mat
+	var snow := _world_material(Color(0.76, 0.82, 0.84), 0.0, 0.96)
+	for i in range(38):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		mountain.position = Vector3(side * (125.0 + float(i % 4) * 18.0), mesh.height * 0.42, -205.0 + float(i) * 17.0)
-		mountain.rotation.y = float(i % 7) * 0.61
+		var x := side * (235.0 + float(i % 5) * 24.0)
+		var z := -335.0 + float(i) * 18.0
+		var height := 52.0 + float((i * 13) % 7) * 13.0
+		var radius := 24.0 + float(i % 4) * 9.0
+		var mountain := Node3D.new()
+		mountain.position = Vector3(x, _terrain_height(x, z), z)
+		mountain.rotation.y = float(i) * 0.47
+		_world_cone(mountain, radius, height, Vector3(0, height * 0.5, 0), rock_mats[i % rock_mats.size()], 7)
+		_world_cone(mountain, radius * 0.34, height * 0.23, Vector3(0, height * 0.88, 0), snow, 7)
 		_world_root.add_child(mountain)
-		if i % 3 == 0:
-			var snow := MeshInstance3D.new()
-			var cap := CylinderMesh.new()
-			cap.top_radius = 0.0
-			cap.bottom_radius = mesh.bottom_radius * 0.34
-			cap.height = mesh.height * 0.27
-			cap.radial_segments = mesh.radial_segments
-			snow.mesh = cap
-			snow.material_override = snow_mat
-			snow.position = mountain.position + Vector3(0, mesh.height * 0.34, 0)
-			_world_root.add_child(snow)
-
 func _build_city_details() -> void:
 	var window_mat := StandardMaterial3D.new()
 	window_mat.albedo_color = Color(0.13, 0.29, 0.38)
@@ -535,81 +548,64 @@ func _build_city_details() -> void:
 		roof.position = Vector3(x, height + 0.12, z)
 		_world_root.add_child(roof)
 
+
 func _build_roadside_props() -> void:
-	var curb_mat := StandardMaterial3D.new()
-	curb_mat.albedo_color = Color(0.48, 0.5, 0.49)
-	var rail_mat := StandardMaterial3D.new()
-	rail_mat.albedo_color = Color(0.34, 0.38, 0.4)
-	rail_mat.metallic = 0.62
+	var curb := _world_material(Color(0.43, 0.46, 0.45))
+	var rail := _world_material(Color(0.30, 0.35, 0.38), 0.72, 0.3)
 	for side in [-1.0, 1.0]:
-		var curb := MeshInstance3D.new()
-		var curb_mesh := BoxMesh.new()
-		curb_mesh.size = Vector3(0.75, 0.18, 420.0)
-		curb.mesh = curb_mesh
-		curb.material_override = curb_mat
-		curb.position = Vector3(side * 7.0, 0.02, 0)
-		_world_root.add_child(curb)
-		for z in range(-200, 201, 10):
-			var post := MeshInstance3D.new()
-			var post_mesh := BoxMesh.new()
-			post_mesh.size = Vector3(0.12, 0.62, 0.12)
-			post.mesh = post_mesh
-			post.material_override = rail_mat
-			post.position = Vector3(side * 9.2, 0.34, z)
-			_world_root.add_child(post)
-		var rail := MeshInstance3D.new()
-		var rail_mesh := BoxMesh.new()
-		rail_mesh.size = Vector3(0.12, 0.14, 420.0)
-		rail.mesh = rail_mesh
-		rail.material_override = rail_mat
-		rail.position = Vector3(side * 9.2, 0.65, 0)
-		_world_root.add_child(rail)
+		_world_box(_world_root, Vector3(0.8, 0.22, 720.0), Vector3(side * 7.5, 0.02, 0), curb)
+		for z in range(-350, 351, 12):
+			_world_box(_world_root, Vector3(0.13, 0.8, 0.14), Vector3(side * 10.0, 0.4, float(z)), rail)
+		_world_box(_world_root, Vector3(0.14, 0.15, 720.0), Vector3(side * 10.0, 0.78, 0), rail)
 
 func _build_coast_and_hills() -> void:
-	var sand := StandardMaterial3D.new()
-	sand.albedo_color = Color(0.72, 0.62, 0.42)
-	sand.roughness = 0.95
+	var sand := _world_material(Color(0.72, 0.62, 0.43), 0.0, 0.96)
+	var water_mat := _world_material(Color(0.025, 0.22, 0.34), 0.25, 0.16)
 	var beach := MeshInstance3D.new()
 	var beach_mesh := PlaneMesh.new()
-	beach_mesh.size = Vector2(58, 420)
+	beach_mesh.size = Vector2(95, 700)
 	beach.mesh = beach_mesh
 	beach.material_override = sand
-	beach.position = Vector3(78, 0.015, 0)
+	beach.position = Vector3(285, -0.04, 0)
 	_world_root.add_child(beach)
 	var water := MeshInstance3D.new()
 	var water_mesh := PlaneMesh.new()
-	water_mesh.size = Vector2(70, 420)
+	water_mesh.size = Vector2(150, 760)
 	water.mesh = water_mesh
-	var water_mat := StandardMaterial3D.new()
-	water_mat.albedo_color = Color(0.035, 0.29, 0.43)
-	water_mat.metallic = 0.18
-	water_mat.roughness = 0.19
 	water.material_override = water_mat
-	water.position = Vector3(142, -0.12, 0)
+	water.position = Vector3(405, -0.28, 0)
 	_world_root.add_child(water)
-	var hill_mat := StandardMaterial3D.new()
-	hill_mat.albedo_color = Color(0.18, 0.31, 0.16)
-	hill_mat.roughness = 1.0
-	for i in range(12):
-		var hill := MeshInstance3D.new()
-		var hill_mesh := SphereMesh.new()
-		hill_mesh.radius = 10.0 + float(i % 4) * 3.0
-		hill_mesh.height = hill_mesh.radius * 1.1
-		hill.mesh = hill_mesh
-		hill.material_override = hill_mat
-		hill.scale = Vector3(1.5, 0.7, 1.2)
-		hill.position = Vector3(-62.0 - float(i % 3) * 8.0, 0.0, -100.0 + float(i) * 18.0)
-		_world_root.add_child(hill)
-	# Palm-lined coastal promenade using separate CC0 3D palm assets.
-	for i in range(18):
-		var palm := PALM_SCENE.instantiate() as Node3D
-		var z := -190.0 + float(i) * 22.0
-		var palm_x := 55.0 + float(i % 2) * 5.0
-		palm.position = Vector3(palm_x, _terrain_height(palm_x, z), z)
-		palm.scale = Vector3.ONE * 4.2
-		palm.rotation.y = float(i % 5) * 0.8
+	var promenade_mat := _world_material(Color(0.42, 0.36, 0.27))
+	_world_box(_world_root, Vector3(10, 0.24, 640), Vector3(235, 0.12, 0), promenade_mat)
+	var palm_trunk := _world_material(Color(0.36, 0.24, 0.13))
+	var palm_leaf := _world_material(Color(0.12, 0.30, 0.12))
+	for i in range(34):
+		var z := -325.0 + float(i) * 19.5
+		var x := 220.0 + float(i % 2) * 22.0
+		var palm := Node3D.new()
+		palm.position = Vector3(x, _terrain_height(x, z), z)
+		_world_cylinder(palm, 0.18, 0.25, 7.0, Vector3(0, 3.5, 0), palm_trunk)
+		for leaf_i in range(7):
+			var angle := TAU * float(leaf_i) / 7.0
+			var branch := _world_box(palm, Vector3(0.16, 0.12, 4.4), Vector3(cos(angle) * 1.7, 6.7, sin(angle) * 1.7), palm_leaf)
+			branch.rotation.y = -angle
+			branch.rotation.x = -0.25
 		_world_root.add_child(palm)
-
+	var hill_mat := _world_material(Color(0.18, 0.30, 0.15), 0.0, 1.0)
+	for i in range(26):
+		var x := -320.0 + float((i * 47) % 180)
+		var z := -335.0 + float((i * 73) % 670)
+		if absf(z + 220.0) < 25.0 or absf(z - 80.0) < 25.0:
+			continue
+		var hill := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 18.0 + float(i % 5) * 4.0
+		sphere.height = sphere.radius * 1.25
+		hill.mesh = sphere
+		hill.material_override = hill_mat
+		hill.scale = Vector3(1.7, 0.65, 1.2)
+		hill.position = Vector3(x, _terrain_height(x, z) - 2.0, z)
+		_world_root.add_child(hill)
 func _build_intersection() -> void:
 	var asphalt := StandardMaterial3D.new()
 	asphalt.albedo_color = Color(0.055, 0.062, 0.072)
