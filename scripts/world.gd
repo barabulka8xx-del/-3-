@@ -20,7 +20,7 @@ func _ready() -> void:
 	_ui = Node.new()
 	_ui.set_script(load("res://scripts/ui_controller.gd"))
 	add_child(_ui)
-	_ui.car_index = _car_index
+	_ui.set("car_index", _car_index)
 	_ui.connect("play_requested", Callable(self, "_start_game"))
 	_ui.connect("car_change_requested", Callable(self, "_change_car"))
 	_ui.connect("camera_requested", Callable(self, "_toggle_camera"))
