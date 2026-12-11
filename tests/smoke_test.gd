@@ -38,6 +38,17 @@ func _run_smoke_test() -> void:
 	if game.get_node_or_null("PlayerCar/ImportedCarModel") == null:
 		_fail("The selected 3D car model was not instanced")
 		return
+	if game.get_node_or_null("RedXUI") == null:
+		_fail("The RedX interface did not initialize")
+		return
+	var showroom_camera := game.get_node_or_null("ShowroomCamera") as Camera3D
+	if showroom_camera == null or not showroom_camera.current:
+		_fail("The showroom 3D camera is not active")
+		return
+	var podium := game.get_node_or_null("CarPodium") as MeshInstance3D
+	if podium == null or not podium.visible:
+		_fail("The car podium is not visible in the menu")
+		return
 	var player_car := game.get_node("PlayerCar")
 	var suspension_rays: Array = player_car.get("_wheel_rays")
 	if suspension_rays.size() != 4:
