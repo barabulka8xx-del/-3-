@@ -70,7 +70,7 @@ func _build_hud() -> void:
 	prev.pressed.connect(func(): car_change_requested.emit(-1))
 	car_row.add_child(prev)
 	_car_label = Label.new()
-	_car_label.text = CAR_NAMES[0]
+	_car_label.text = "01 / 10   " + CAR_NAMES[0]
 	_car_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_car_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_car_label.add_theme_font_size_override("font_size", 13)
@@ -166,7 +166,7 @@ func _bind_hold(button: Button, action: String) -> void:
 
 func set_car_name(index: int) -> void:
 	if _car_label:
-		_car_label.text = CAR_NAMES[posmod(index, CAR_NAMES.size())]
+		_car_label.text = "%02d / 10   %s" % [posmod(index, CAR_NAMES.size()) + 1, CAR_NAMES[posmod(index, CAR_NAMES.size())]]
 
 func update_vehicle(vehicle: RigidBody3D) -> void:
 	if not is_instance_valid(vehicle) or not _speed_label:
