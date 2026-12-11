@@ -56,5 +56,17 @@ func _run_smoke_test() -> void:
 	if terrain_collision == null or not (terrain_collision.shape is ConcavePolygonShape3D):
 		_fail("Rolling terrain collision mesh was not generated")
 		return
+	await create_timer(1.5).timeout
+	var grounded_wheels := 0
+	for ray in suspension_rays:
+		ray.force_raycast_update()
+		if ray.is_colliding():
+			grounded_wheels += 1
+	if grounded_wheels < 3:
+		_fail("Suspension raycasts did not find the terrain under the car")
+		return
+	if player_car.global_position.y < -0.5 or player_car.global_position.y > 1.5:
+		_fail("Car did not settle onto the terrain")
+		return
 	print("REDX SMOKE TEST PASSED: 10 car assets, showroom model, and playable 3D world loaded.")
 	quit(0)
