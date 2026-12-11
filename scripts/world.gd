@@ -26,7 +26,7 @@ func _process(delta: float) -> void:
 	_day_clock = fposmod(_day_clock + delta / 420.0, 1.0)
 	if is_instance_valid(_sun):
 		_sun.rotation_degrees.x = lerpf(-12.0, -348.0, _day_clock)
-		_sun.light_energy = lerpf(0.18, 1.25, clampf(sin(_day_clock * PI), 0.0, 1.0))
+		_sun.light_energy = lerpf(0.18, 1.25, (sin(TAU * _day_clock - PI * 0.5) + 1.0) * 0.5)
 	if is_instance_valid(_environment) and _environment.environment:
 		_environment.environment.ambient_light_energy = lerpf(0.28, 0.82, clampf(sin(_day_clock * PI), 0.0, 1.0))
 	if is_instance_valid(_car) and is_instance_valid(_controls):
