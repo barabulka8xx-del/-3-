@@ -185,6 +185,50 @@ func _build_car_model() -> void:
 		_box(self, Vector3(1.7, 0.18, 0.92), Vector3(0, 0.85, -1.45), red)
 		_box(self, Vector3(1.62, 0.12, 0.45), Vector3(0, 1.7, 1.7), dark)
 
+
+	# Strong visual identities for the ten selectable classes.
+	match car_index:
+		0: # REDLINE GT — road-focused sports coupe
+			_box(self, Vector3(1.5, 0.07, 0.34), Vector3(0, 0.91, -1.68), chrome)
+			_box(self, Vector3(1.65, 0.08, 0.24), Vector3(0, 1.35, 1.98), red)
+		1: # NIGHTFALL — wide muscle car with hood intake
+			_box(self, Vector3(0.62, 0.16, 0.82), Vector3(0, 0.99, -1.28), dark)
+			_box(self, Vector3(2.05, 0.13, 0.58), Vector3(0, 0.51, 1.48), red)
+		2: # VORTEX S — low mid-engine supercar
+			_box(self, Vector3(0.52, 0.08, 0.9), Vector3(0, 1.05, 0.78), dark)
+			_box(self, Vector3(0.12, 0.42, 0.92), Vector3(-0.78, 0.94, 0.15), red)
+			_box(self, Vector3(0.12, 0.42, 0.92), Vector3(0.78, 0.94, 0.15), red)
+	3: # RANGER X — tall performance SUV
+			_box(self, Vector3(1.72, 0.16, 2.05), Vector3(0, 1.72, -0.1), dark)
+			_box(self, Vector3(1.88, 0.12, 2.45), Vector3(0, 1.92, -0.1), chrome)
+			_box(self, Vector3(1.98, 0.18, 0.22), Vector3(0, 0.95, -2.18), dark)
+	4: # STREET RS — compact pickup utility build
+			_box(self, Vector3(1.62, 0.58, 1.18), Vector3(0, 1.03, 1.24), dark)
+			_box(self, Vector3(0.1, 0.62, 1.15), Vector3(-0.82, 1.18, 1.25), red)
+			_box(self, Vector3(0.1, 0.62, 1.15), Vector3(0.82, 1.18, 1.25), red)
+			_box(self, Vector3(1.72, 0.1, 0.1), Vector3(0, 1.38, 1.8), chrome)
+	5: # ECLIPSE — track aero package
+			_box(self, Vector3(2.05, 0.1, 0.5), Vector3(0, 1.42, 1.95), dark)
+			for side in [-1.0, 1.0]:
+				_box(self, Vector3(0.08, 0.55, 0.08), Vector3(side * 0.72, 1.14, 1.84), chrome)
+			_box(self, Vector3(2.02, 0.1, 0.46), Vector3(0, 0.34, -2.28), dark)
+	6: # THUNDER — off-road SUV with roof rack and bull bar
+			_box(self, Vector3(1.7, 0.1, 2.2), Vector3(0, 1.9, -0.1), dark)
+			_box(self, Vector3(1.9, 0.12, 0.18), Vector3(0, 0.9, -2.3), chrome)
+			_box(self, Vector3(1.9, 0.14, 0.16), Vector3(0, 0.42, -2.32), dark)
+			_box(self, Vector3(0.22, 0.48, 0.22), Vector3(0, 1.05, 2.36), rubber)
+	7: # NOVA GT — clean electric fastback
+			_box(self, Vector3(1.45, 0.07, 1.75), Vector3(0, 1.65, -0.1), glass)
+			_box(self, Vector3(1.78, 0.1, 0.18), Vector3(0, 0.62, -2.2), chrome)
+	8: # APEX R — extreme hypercar aero
+			_box(self, Vector3(0.12, 0.38, 1.45), Vector3(-0.88, 0.84, -0.1), dark)
+			_box(self, Vector3(0.12, 0.38, 1.45), Vector3(0.88, 0.84, -0.1), dark)
+			_box(self, Vector3(2.08, 0.1, 0.58), Vector3(0, 1.48, 1.98), red)
+	9: # PHANTOM — long grand-tourer with luxury trim
+			_box(self, Vector3(1.62, 0.12, 2.4), Vector3(0, 1.61, -0.12), glass)
+			_box(self, Vector3(1.88, 0.12, 0.16), Vector3(0, 0.58, -2.24), chrome)
+			_box(self, Vector3(1.85, 0.08, 0.14), Vector3(0, 0.54, 2.24), chrome)
+
 func set_menu_camera(enabled: bool) -> void:
 	if not is_instance_valid(_camera_pivot):
 		return
