@@ -29,6 +29,10 @@ var setting_sensitivity := 5
 var _settings_from_pause := false
 
 func _ready() -> void:
+	await get_tree().process_frame
+	_initialize_ui()
+
+func _initialize_ui() -> void:
 	layer = CanvasLayer.new()
 	layer.layer = 30
 	add_child(layer)
