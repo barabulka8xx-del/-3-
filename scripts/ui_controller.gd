@@ -59,7 +59,7 @@ func _panel(parent: Control, rect: Rect2, accent := BLUE) -> Panel:
 	p.position = rect.position
 	p.size = rect.size
 	var s := StyleBoxFlat.new()
-	s.bg_color = PANEL
+	s.bg_color = Color(PANEL.r, PANEL.g, PANEL.b, 0.48)
 	s.border_color = accent
 	s.set_border_width_all(1)
 	s.set_corner_radius_all(18)
@@ -103,7 +103,7 @@ func _button(parent: Control, text: String, rect: Rect2, callback: Callable, pri
 
 func _background(title: String, subtitle: String) -> void:
 	var bg := ColorRect.new()
-	bg.color = BG
+	bg.color = Color(BG.r, BG.g, BG.b, 0.46)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bg)
 	_label(root, "REDX", Rect2(28, 28, 220, 48), 28, BLUE)
