@@ -9,6 +9,7 @@ extends RigidBody3D
 var _camera_pivot: Node3D
 var _wheel_nodes: Array[Node3D] = []
 var _steer_angle := 0.0
+var _camera_mode := 0
 
 func _ready() -> void:
 	_build_car_model()
@@ -182,6 +183,20 @@ func _build_car_model() -> void:
 	elif car_index == 9:
 		_box(self, Vector3(1.7, 0.18, 0.92), Vector3(0, 0.85, -1.45), red)
 		_box(self, Vector3(1.62, 0.12, 0.45), Vector3(0, 1.7, 1.7), dark)
+
+func toggle_camera() -> void:
+	if not is_instance_valid(_camera_pivot):
+		return
+	_camera_mode = 1 - _camera_mode
+	var camera := _camera_pivot.get_child(0) as Camera3D
+	if _camera_mode == 0:
+		camera.position = Vector3(0, 2.6, 7.2)
+		camera.rotation_degrees.x = -12
+		camera.fov = 75.0
+	else:
+		camera.position = Vector3(0, 5.4, 10.5)
+		camera.rotation_degrees.x = -23
+		camera.fov = 82.0
 
 func _build_camera() -> void:
 	_camera_pivot = Node3D.new()
