@@ -59,7 +59,7 @@ func _build_car_model() -> void:
 	var paint_colors := [Color(0.82, 0.018, 0.028), Color(0.025, 0.045, 0.075), Color(0.02, 0.34, 0.72), Color(0.18, 0.2, 0.22), Color(0.8, 0.22, 0.025), Color(0.28, 0.035, 0.42), Color(0.78, 0.68, 0.12), Color(0.04, 0.48, 0.38), Color(0.72, 0.72, 0.76), Color(0.06, 0.065, 0.075)]
 	var red := _mat(paint_colors[clampi(car_index, 0, 9)], 0.78, 0.22)
 	var vehicle_scale := [Vector3(1.0, 1.0, 1.0), Vector3(1.0, 1.08, 1.04), Vector3(1.02, 0.92, 0.94), Vector3(1.06, 1.28, 1.08), Vector3(0.98, 1.02, 0.92), Vector3(1.0, 0.9, 1.12), Vector3(1.08, 1.12, 1.05), Vector3(0.96, 1.02, 0.96), Vector3(1.02, 0.88, 1.02), Vector3(1.0, 1.18, 1.1)]
-	var silhouette := vehicle_scale[clampi(car_index, 0, 9)]
+	var silhouette: Vector3 = vehicle_scale[clampi(car_index, 0, 9)]
 	var dark := _mat(Color(0.018, 0.024, 0.032), 0.15, 0.3)
 	var glass := _mat(Color(0.035, 0.095, 0.14), 0.55, 0.12)
 	var chrome := _mat(Color(0.55, 0.61, 0.67), 0.88, 0.2)
