@@ -1,12 +1,15 @@
 extends RigidBody3D
 
-@export var engine_force := 9500.0
-@export var steering_torque := 2100.0
-@export var max_speed := 42.0
+@export var engine_force := 10500.0
+@export var steering_torque := 2400.0
+@export var max_speed := 43.0
+@export var lateral_grip := 7.0
+
 var _camera_pivot: Node3D
+var _wheel_nodes: Array[Node3D] = []
 
 func _ready() -> void:
-	_build_visual_car()
+	_build_car_model()
 	_build_camera()
 
 func _physics_process(delta: float) -> void:
@@ -18,56 +21,128 @@ func _physics_process(delta: float) -> void:
 		apply_central_force(forward * throttle * engine_force)
 	if abs(forward_speed) > 1.0:
 		apply_torque(Vector3.UP * steer * steering_torque * sign(forward_speed) * delta)
-	# Gentle lateral grip keeps the prototype controllable.
 	var lateral := global_transform.basis.x * linear_velocity.dot(global_transform.basis.x)
-	apply_central_force(-lateral * 5.5 * mass)
+	apply_central_force(-lateral * lateral_grip * mass)
+	for wheel in _wheel_nodes:
+		wheel.rotate_x(-forward_speed * delta / 0.38)
 
-func _build_visual_car() -> void:
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.72, 0.035, 0.045)
-	body_mat.metallic = 0.55
-	body_mat.roughness = 0.28
-	var body_mesh := MeshInstance3D.new()
-	var body_box := BoxMesh.new()
-	body_box.size = Vector3(1.9, 0.62, 4.1)
-	body_mesh.mesh = body_box
-	body_mesh.material_override = body_mat
-	body_mesh.position.y = 0.78
-	add_child(body_mesh)
+func _mat(color: Color, metallic := 0.0, roughness := 0.5) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.metallic = metallic
+	m.roughness = roughness
+	return m
 
-	var cabin := MeshInstance3D.new()
-	var cabin_box := BoxMesh.new()
-	cabin_box.size = Vector3(1.55, 0.62, 1.9)
-	cabin.mesh = cabin_box
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.055, 0.12, 0.17)
-	glass.metallic = 0.25
-	glass.roughness = 0.18
-	cabin.material_override = glass
-	cabin.position = Vector3(0, 1.35, -0.15)
-	add_child(cabin)
+func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, bevel := false) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	n.mesh = mesh
+	n.position = pos
+	n.material_override = material
+	parent.add_child(n)
+	return n
 
-	for x in [-0.98, 0.98]:
-		for z in [-1.35, 1.35]:
-			var wheel := MeshInstance3D.new()
-			var cylinder := CylinderMesh.new()
-			cylinder.top_radius = 0.38
-			cylinder.bottom_radius = 0.38
-			cylinder.height = 0.24
-			wheel.mesh = cylinder
-			wheel.rotation_degrees.z = 90
-			wheel.position = Vector3(x, 0.42, z)
-			var rubber := StandardMaterial3D.new()
-			rubber.albedo_color = Color(0.018, 0.02, 0.023)
-			wheel.material_override = rubber
-			add_child(wheel)
+func _build_car_model() -> void:
+	var red := _mat(Color(0.72, 0.018, 0.032), 0.78, 0.22)
+	var dark := _mat(Color(0.018, 0.024, 0.032), 0.15, 0.3)
+	var glass := _mat(Color(0.035, 0.095, 0.14), 0.55, 0.12)
+	var chrome := _mat(Color(0.55, 0.61, 0.67), 0.88, 0.2)
+	var rubber := _mat(Color(0.012, 0.014, 0.018), 0.0, 0.88)
+	var lamp := _mat(Color(0.92, 0.96, 1.0), 0.15, 0.16)
+	var tail := _mat(Color(0.85, 0.012, 0.018), 0.25, 0.18)
+
+	# Low, wide sports-coupe body with separate sculpted-looking panels.
+	_box(self, Vector3(1.92, 0.48, 4.25), Vector3(0, 0.72, 0), red)
+	_box(self, Vector3(1.84, 0.16, 3.45), Vector3(0, 0.48, -0.12), red)
+	_box(self, Vector3(1.78, 0.18, 0.72), Vector3(0, 0.51, -1.82), red)
+	_box(self, Vector3(1.82, 0.2, 0.68), Vector3(0, 0.51, 1.82), red)
+
+	# Cabin, roof, windshield and rear glass.
+	_box(self, Vector3(1.55, 0.62, 1.92), Vector3(0, 1.22, -0.12), glass)
+	_box(self, Vector3(1.52, 0.12, 1.52), Vector3(0, 1.58, -0.12), red)
+	_box(self, Vector3(1.56, 0.08, 0.08), Vector3(0, 1.24, -1.12), dark)
+	_box(self, Vector3(1.56, 0.08, 0.08), Vector3(0, 1.24, 0.88), dark)
+	_box(self, Vector3(0.035, 0.52, 1.65), Vector3(-0.79, 1.22, -0.12), red)
+	_box(self, Vector3(0.035, 0.52, 1.65), Vector3(0.79, 1.22, -0.12), red)
+
+	# Front fascia, grille, splitter and rear diffuser.
+	_box(self, Vector3(1.5, 0.2, 0.12), Vector3(0, 0.61, -2.17), dark)
+	_box(self, Vector3(1.35, 0.08, 0.08), Vector3(0, 0.48, -2.23), chrome)
+	_box(self, Vector3(1.9, 0.12, 0.18), Vector3(0, 0.42, -2.12), dark)
+	_box(self, Vector3(1.75, 0.12, 0.16), Vector3(0, 0.42, 2.12), dark)
+	for x in [-0.62, 0.62]:
+		_box(self, Vector3(0.42, 0.16, 0.08), Vector3(x, 0.88, -2.17), lamp)
+		_box(self, Vector3(0.38, 0.13, 0.08), Vector3(x, 0.82, 2.17), tail)
+		_box(self, Vector3(0.07, 0.11, 0.06), Vector3(x, 0.65, 2.2), chrome)
+
+	# Side skirts, mirrors, door handles and vents.
+	for side in [-1.0, 1.0]:
+		_box(self, Vector3(0.1, 0.16, 2.55), Vector3(side * 0.96, 0.48, 0), dark)
+		_box(self, Vector3(0.18, 0.12, 0.32), Vector3(side * 0.91, 1.24, -0.94), red)
+		_box(self, Vector3(0.12, 0.11, 0.22), Vector3(side * 1.0, 1.26, -0.94), dark)
+		_box(self, Vector3(0.035, 0.045, 0.34), Vector3(side * 0.97, 0.91, 0.18), chrome)
+		_box(self, Vector3(0.035, 0.13, 0.42), Vector3(side * 0.97, 0.77, 1.25), dark)
+
+	# Rear wing.
+	_box(self, Vector3(1.72, 0.09, 0.34), Vector3(0, 1.28, 1.86), dark)
+	for x in [-0.58, 0.58]:
+		_box(self, Vector3(0.07, 0.28, 0.08), Vector3(x, 1.12, 1.82), chrome)
+
+	# Four detailed wheels: tire, alloy rim, hub and visible spokes.
+	for x in [-0.99, 0.99]:
+		for z in [-1.38, 1.38]:
+			var wheel_root := Node3D.new()
+			wheel_root.position = Vector3(x, 0.43, z)
+			add_child(wheel_root)
+			_wheel_nodes.append(wheel_root)
+			var tire := MeshInstance3D.new()
+			var tire_mesh := CylinderMesh.new()
+			tire_mesh.top_radius = 0.39
+			tire_mesh.bottom_radius = 0.39
+			tire_mesh.height = 0.25
+			tire.mesh = tire_mesh
+			tire.rotation.z = PI / 2.0
+			tire.material_override = rubber
+			wheel_root.add_child(tire)
+			var rim := MeshInstance3D.new()
+			var rim_mesh := CylinderMesh.new()
+			rim_mesh.top_radius = 0.255
+			rim_mesh.bottom_radius = 0.255
+			rim_mesh.height = 0.265
+			rim.mesh = rim_mesh
+			rim.rotation.z = PI / 2.0
+			rim.material_override = chrome
+			wheel_root.add_child(rim)
+			for i in range(10):
+				var spoke := MeshInstance3D.new()
+				var spoke_mesh := BoxMesh.new()
+				spoke_mesh.size = Vector3(0.035, 0.43, 0.045)
+				spoke.mesh = spoke_mesh
+				spoke.rotation.x = TAU * float(i) / 10.0
+				spoke.rotation.z = PI / 2.0
+				spoke.material_override = dark
+				wheel_root.add_child(spoke)
+			var hub := MeshInstance3D.new()
+			var hub_mesh := CylinderMesh.new()
+			hub_mesh.top_radius = 0.075
+			hub_mesh.bottom_radius = 0.075
+			hub_mesh.height = 0.28
+			hub.mesh = hub_mesh
+			hub.rotation.z = PI / 2.0
+			hub.material_override = red
+			wheel_root.add_child(hub)
+
+	# Cockpit hints visible through the glass.
+	_box(self, Vector3(1.25, 0.08, 0.42), Vector3(0, 1.03, -0.22), dark)
+	_box(self, Vector3(0.08, 0.22, 0.08), Vector3(0, 1.18, -0.22), chrome)
 
 func _build_camera() -> void:
 	_camera_pivot = Node3D.new()
-	_camera_pivot.position = Vector3(0, 2.5, 7.8)
+	_camera_pivot.position = Vector3(0, 2.0, 0)
 	add_child(_camera_pivot)
 	var camera := Camera3D.new()
 	camera.current = true
-	camera.position = Vector3(0, 1.0, 5.0)
-	camera.rotation_degrees.x = -10
+	camera.position = Vector3(0, 2.6, 7.2)
+	camera.rotation_degrees.x = -12
 	_camera_pivot.add_child(camera)
