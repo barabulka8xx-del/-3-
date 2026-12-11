@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/vehicle_controller.gd" id="1_controller"]
 
 [sub_resource type="BoxShape3D" id="BoxShape_car"]
-size = Vector3(1.9, 0.65, 4.1)
+size = Vector3(1.9, 0.5, 4.1)
 
 [node name="PlayerCar" type="RigidBody3D"]
 mass = 1150.0
@@ -13,5 +13,5 @@ continuous_cd = true
 script = ExtResource("1_controller")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-position = Vector3(0, 0.35, 0)
+position = Vector3(0, 0.55, 0)
 shape = SubResource("BoxShape_car")
