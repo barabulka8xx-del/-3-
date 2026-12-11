@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f5a15b"/><stop offset=".45" stop-color="#a65d57"/><stop offset="1" stop-color="#172a3c"/></linearGradient>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#ef9859"/><stop offset="1" stop-color="#12364b"/></linearGradient>
+ <linearGradient id="road" x2="0" y2="1"><stop stop-color="#47515a"/><stop offset="1" stop-color="#10151b"/></linearGradient>
+ <linearGradient id="car" x2="0" y2="1"><stop stop-color="#ff554b"/><stop offset=".55" stop-color="#a90e1d"/><stop offset="1" stop-color="#350811"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="22"/></filter>
+ <filter id="shadow"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<circle cx="260" cy="310" r="120" fill="#ffd89a" opacity=".85" filter="url(#blur)"/><circle cx="260" cy="310" r="54" fill="#ffe7b3"/>
+<path d="M0 500L180 360 320 455 510 280 670 440 840 250 1040 460 1210 310 1400 440 1600 270V900H0Z" fill="#283849"/>
+<path d="M0 570L220 430 390 520 600 350 770 530 960 350 1150 520 1370 390 1600 540V900H0Z" fill="#182b3a"/>
+<path d="M0 455Q300 420 580 500T1100 470T1600 500V900H0Z" fill="url(#sea)"/>
+<path d="M0 555Q340 520 650 575T1200 545T1600 570" fill="none" stroke="#ffd18b" stroke-width="8" opacity=".32"/>
+<path d="M0 610L340 565 650 600 950 540 1280 585 1600 535V900H0Z" fill="#17232b"/>
+<path d="M0 900L410 610 1130 610 1600 900Z" fill="url(#road)"/>
+<path d="M0 900L410 610M1600 900L1130 610" stroke="#e3a45f" stroke-width="12" opacity=".85"/>
+<path d="M760 900L780 610" stroke="#f5e1bb" stroke-width="7" stroke-dasharray="48 32" opacity=".75"/>
+<g opacity=".8" stroke="#f2ad65" stroke-width="9" fill="none"><path d="M1180 570l80 -36 70 24"/><path d="M1300 550l70 -32 90 30"/></g>
+<ellipse cx="1030" cy="742" rx="430" ry="48" fill="#02060b" opacity=".75" filter="url(#shadow)"/>
+<!-- sports coupe -->
+<g transform="translate(620 445)">
+ <path d="M70 230L105 145Q145 88 260 66L540 68Q635 83 705 165L770 210 780 270 720 300 110 300 40 270Z" fill="url(#car)" stroke="#ff7868" stroke-width="7"/>
+ <path d="M210 137Q255 68 340 60L505 62Q585 80 637 150Z" fill="#101d29" stroke="#c75a54" stroke-width="8"/>
+ <path d="M360 68L360 145M515 70L570 148" stroke="#5b7180" stroke-width="8"/>
+ <path d="M95 177L225 145 260 160 210 184Z" fill="#f4fbff"/><path d="M620 160L690 188 730 221 650 203Z" fill="#e9f7ff"/>
+ <path d="M70 230L150 210 210 218 205 248 75 263Z" fill="#171c22"/><path d="M650 225L755 250 735 278 645 260Z" fill="#10151b"/>
+ <path d="M260 200L560 200 635 235 240 245Z" fill="#710b17" opacity=".55"/>
+ <path d="M110 278L700 278" stroke="#080d13" stroke-width="18"/>
+ <g fill="#090d12" stroke="#7d8791" stroke-width="12"><circle cx="205" cy="284" r="66"/><circle cx="625" cy="284" r="66"/></g>
+ <g fill="#aab6bf"><circle cx="205" cy="284" r="27"/><circle cx="625" cy="284" r="27"/></g>
+ <g stroke="#303c47" stroke-width="8"><path d="M205 220v128M141 284h128M625 220v128M561 284h128"/></g>
+ <path d="M80 250L25 260 32 286 125 292M720 248L780 263 765 288 685 292" fill="#090e14"/>
+ <path d="M260 60L290 48 535 50 580 74" fill="none" stroke="#ff8c7c" stroke-width="7"/>
+</g>
+<g fill="#101c25" opacity=".85"><path d="M80 460l32 -90 30 90zM132 460l35 -110 38 110zM1450 440l32 -110 38 110zM1510 450l35 -135 42 135z"/></g>
+<rect width="1600" height="900" fill="#06101b" opacity=".18"/>
+</svg>
