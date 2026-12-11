@@ -11,6 +11,7 @@ var _day_clock := 0.28
 var _sun: DirectionalLight3D
 var _environment: WorldEnvironment
 var _podium: MeshInstance3D
+var _menu_camera: Camera3D
 var _is_playing := false
 var _world_built := false
 
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_ui.connect("menu_requested", Callable(self, "_return_to_menu"))
 	_spawn_car()
 	_build_podium()
+	_build_showroom()
 
 func _process(delta: float) -> void:
 	if not _is_playing and is_instance_valid(_car):
@@ -45,6 +47,46 @@ func _process(delta: float) -> void:
 			_environment.environment.ambient_light_energy = lerpf(0.28, 0.82, (sin(TAU * _day_clock - PI * 0.5) + 1.0) * 0.5)
 		if is_instance_valid(_car):
 			_ui.call("update_speed", _car.linear_velocity.length() * 3.6)
+
+func _build_showroom() -> void:
+	_menu_camera = Camera3D.new()
+	_menu_camera.name = "ShowroomCamera"
+	_menu_camera.position = Vector3(8.8, 5.4, 11.5)
+	_menu_camera.fov = 43.0
+	_menu_camera.current = true
+	add_child(_menu_camera)
+	_menu_camera.look_at(Vector3(0, 0.9, 0), Vector3.UP)
+	for data in [
+		[Vector3(2.5, 7.0, 4.0), Color(0.72, 0.86, 1.0), 2.2, 18.0],
+		[Vector3(-5.0, 4.5, -3.0), Color(0.08, 0.58, 1.0), 3.0, 15.0],
+		[Vector3(5.0, 3.5, -4.0), Color(1.0, 0.22, 0.08), 2.0, 12.0]
+	]:
+		var light := OmniLight3D.new()
+		light.position = data[0]
+		light.light_color = data[1]
+		light.light_energy = data[2]
+		light.omni_range = data[3]
+		add_child(light)
+	var floor := MeshInstance3D.new()
+	var floor_mesh := PlaneMesh.new()
+	floor_mesh.size = Vector2(80, 80)
+	floor.mesh = floor_mesh
+	var floor_mat := StandardMaterial3D.new()
+	floor_mat.albedo_color = Color(0.018, 0.028, 0.042)
+	floor_mat.metallic = 0.32
+	floor_mat.roughness = 0.3
+	floor.material_override = floor_mat
+	floor.position.y = -0.31
+	add_child(floor)
+	var wall := MeshInstance3D.new()
+	var wall_mesh := PlaneMesh.new()
+	wall_mesh.size = Vector2(80, 28)
+	wall.mesh = wall_mesh
+	var wall_mat := StandardMaterial3D.new()
+	wall_mat.albedo_color = Color(0.012, 0.022, 0.036)
+	wall.material_override = wall_mat
+	wall.position = Vector3(0, 13.5, -8.0)
+	add_child(wall)
 
 func _build_podium() -> void:
 	_podium = MeshInstance3D.new()
@@ -117,6 +159,8 @@ func _start_game() -> void:
 		_world_built = true
 		if is_instance_valid(_podium):
 			_podium.visible = false
+		if is_instance_valid(_menu_camera):
+			_menu_camera.current = false
 	_is_playing = true
 	for child in get_children():
 		if child != _car and child != _ui and child != _podium:
@@ -159,9 +203,12 @@ func _return_to_menu() -> void:
 		_car.call_deferred("set_menu_camera", true)
 	if is_instance_valid(_podium):
 		_podium.visible = true
+	if is_instance_valid(_menu_camera):
+		_menu_camera.current = true
 	for child in get_children():
-		if child != _car and child != _ui and child != _podium:
-			child.visible = false
+		if child != _car and child != _ui and child != _podium and child != _menu_camera:
+			if child is GeometryInstance3D or child is Light3D:
+				child.visible = false
 
 func _build_test_world() -> void:
 	var ground := StaticBody3D.new()
