@@ -3,6 +3,9 @@ extends Node3D
 const CAR_SCENE := preload("res://scenes/vehicle.tscn")
 
 func _ready() -> void:
+	var controls := Node.new()
+	controls.set_script(load("res://scripts/mobile_controls.gd"))
+	add_child(controls)
 	_build_test_world()
 	var car := CAR_SCENE.instantiate()
 	add_child(car)
