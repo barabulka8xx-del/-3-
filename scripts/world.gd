@@ -37,6 +37,7 @@ func _initialize_game() -> void:
 	randomize()
 	_car_index = randi_range(0, CAR_NAMES.size() - 1)
 	_ui = Node.new()
+	_ui.name = "RedXUI"
 	_ui.set_script(load("res://scripts/ui_controller.gd"))
 	add_child(_ui)
 	_ui.set("car_index", _car_index)
@@ -112,6 +113,7 @@ func _build_showroom() -> void:
 
 func _build_podium() -> void:
 	_podium = MeshInstance3D.new()
+	_podium.name = "CarPodium"
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = 3.2
 	mesh.bottom_radius = 3.5
