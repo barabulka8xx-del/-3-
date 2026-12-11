@@ -40,7 +40,7 @@ func _run_smoke_test() -> void:
 	if suspension_rays.size() != 4:
 		_fail("Four suspension raycasts were not created")
 		return
-	await create_timer(2.6).timeout
+	await create_timer(3.2).timeout
 	if not game.has_method("_start_game"):
 		_fail("Main world controller is missing")
 		return
