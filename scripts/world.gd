@@ -31,7 +31,8 @@ var _is_playing := false
 var _world_built := false
 
 func _ready() -> void:
-	call_deferred("_initialize_game")
+	await get_tree().process_frame
+	_initialize_game()
 
 func _initialize_game() -> void:
 	randomize()
