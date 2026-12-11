@@ -33,7 +33,7 @@ func _ready() -> void:
 	layer.layer = 30
 	root = Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	layer.add_child(root)
 	get_tree().create_timer(0.1).timeout.connect(_attach_ui_layer, CONNECT_ONE_SHOT)
 	show_loading()
@@ -247,9 +247,15 @@ func show_settings_from_pause() -> void:
 	show_settings()
 
 func _bind_hold(button: Button, action: String) -> void:
-	button.button_down.connect(func(): Input.action_press(action))
+	# Finger controls stay active only while the button is held.
+	button.button_down.connect(func(): Input.action_press(action, 1.0))
 	button.button_up.connect(func(): Input.action_release(action))
+	button.mouse_exited.connect(func():
+		if Input.is_action_pressed(action):
+			Input.action_release(action)
+	)
 	button.tree_exiting.connect(func(): Input.action_release(action))
+	button.focus_exited.connect(func(): Input.action_release(action))
 
 func _quality_down() -> void:
 	setting_quality = posmod(setting_quality - 1, 4)
