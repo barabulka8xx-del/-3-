@@ -377,6 +377,15 @@ func _build_trees() -> void:
 		var scale_value := 3.25 + float(i % 3) * 0.45
 		tree.scale = Vector3.ONE * scale_value
 		tree.rotation.y = float(i % 7) * 0.73
+		var trunk_body := StaticBody3D.new()
+		var trunk_collision := CollisionShape3D.new()
+		var trunk_shape := CapsuleShape3D.new()
+		trunk_shape.radius = 0.12
+		trunk_shape.height = 1.45
+		trunk_collision.shape = trunk_shape
+		trunk_collision.position.y = 0.72
+		trunk_body.add_child(trunk_collision)
+		tree.add_child(trunk_body)
 		_world_root.add_child(tree)
 
 func _build_city_edge() -> void:
@@ -388,6 +397,14 @@ func _build_city_edge() -> void:
 		building.position = Vector3(-34.0 - column * 22.0, 0.0, -170.0 + row * 85.0)
 		building.scale = Vector3.ONE * (9.5 + float(i % 3) * 0.6)
 		building.rotation.y = float((i * 3) % 4) * PI * 0.5
+		var building_body := StaticBody3D.new()
+		var building_collision := CollisionShape3D.new()
+		var building_shape := BoxShape3D.new()
+		building_shape.size = Vector3(1.8, 1.25, 1.45)
+		building_collision.shape = building_shape
+		building_collision.position.y = 0.63
+		building_body.add_child(building_collision)
+		building.add_child(building_body)
 		_world_root.add_child(building)
 
 func _build_mountains() -> void:
