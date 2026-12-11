@@ -31,6 +31,9 @@ var _is_playing := false
 var _world_built := false
 
 func _ready() -> void:
+	call_deferred("_initialize_game")
+
+func _initialize_game() -> void:
 	randomize()
 	_car_index = randi_range(0, CAR_NAMES.size() - 1)
 	_ui = Node.new()
