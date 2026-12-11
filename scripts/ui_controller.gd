@@ -35,8 +35,12 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(root)
-	call_deferred("add_child", layer)
+	get_tree().create_timer(0.1).timeout.connect(_attach_ui_layer, CONNECT_ONE_SHOT)
 	show_loading()
+
+func _attach_ui_layer() -> void:
+	if is_instance_valid(layer) and not layer.is_inside_tree():
+		add_child(layer)
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(root):
