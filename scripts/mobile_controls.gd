@@ -1,6 +1,8 @@
 extends Node
 
 signal car_change_requested(direction: int)
+signal camera_toggle_requested
+signal weather_cycle_requested
 
 const CAR_NAMES := ["REDLINE GT", "NIGHTFALL", "VORTEX S", "RANGER X", "STREET RS", "ECLIPSE", "THUNDER", "NOVA GT", "APEX R", "PHANTOM"]
 var _car_label: Label
@@ -78,6 +80,21 @@ func _build_hud() -> void:
 	next.custom_minimum_size = Vector2(42, 38)
 	next.pressed.connect(func(): car_change_requested.emit(1))
 	car_row.add_child(next)
+
+	var camera_button := _make_button("CAM", 12)
+	camera_button.anchor_left = 0.035
+	camera_button.anchor_top = 0.18
+	camera_button.anchor_right = 0.18
+	camera_button.anchor_bottom = 0.235
+	root.add_child(camera_button)
+	camera_button.pressed.connect(func(): camera_toggle_requested.emit())
+	var weather_button := _make_button("WEATHER", 11)
+	weather_button.anchor_left = 0.82
+	weather_button.anchor_top = 0.18
+	weather_button.anchor_right = 0.97
+	weather_button.anchor_bottom = 0.235
+	root.add_child(weather_button)
+	weather_button.pressed.connect(func(): weather_cycle_requested.emit())
 
 	var left := _make_button("◀", 25)
 	left.anchor_left = 0.035
