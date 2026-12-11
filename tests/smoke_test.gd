@@ -56,10 +56,25 @@ func _run_smoke_test() -> void:
 		_fail("Four suspension raycasts were not created")
 		return
 	await create_timer(3.2).timeout
-	if not game.has_method("_start_game"):
-		_fail("Main world controller is missing")
+	if redx_ui.get("current_screen") != "menu":
+		_fail("The loading screen did not transition to the main menu")
 		return
-	game.call("_start_game")
+	var ui_root := redx_ui.get("root") as Control
+	var play_button: Button
+	var has_garage := false
+	var has_settings := false
+	for child in ui_root.get_children():
+		if child is Button:
+			if child.text == "ИГРАТЬ":
+				play_button = child
+			elif child.text == "ГАРАЖ":
+				has_garage = true
+			elif child.text == "НАСТРОЙКИ":
+				has_settings = true
+	if play_button == null or not has_garage or not has_settings:
+		_fail("The main menu button list is incomplete")
+		return
+	play_button.pressed.emit()
 	await process_frame
 	var world := game.get_node_or_null("PlayableWorld")
 	if world == null or not world.visible:
