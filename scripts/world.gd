@@ -1,7 +1,7 @@
 extends Node3D
 
 const CAR_SCENE := preload("res://scenes/vehicle.tscn")
-const CAR_NAMES := ["REDLINE GT", "NIGHTFALL", "VORTEX S", "RANGER X", "STREET RS", "ECLIPSE", "THUNDER", "NOVA GT", "APEX R", "PHANTOM"]
+const CAR_NAMES := ["REDLINE GT", "NIGHTFALL R", "VORTEX X", "APEX SEDAN", "STREET SEDAN", "ECLIPSE SUV", "THUNDER SUV", "NOVA VAN", "CARGO SPORT", "TITAN TRUCK"]
 const TREE_SCENES := [
 	preload("res://assets/environment/tree-default.glb"),
 	preload("res://assets/environment/tree-oak.glb"),
