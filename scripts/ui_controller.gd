@@ -41,8 +41,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if current_screen == "loading" and not load_done:
 		load_value = minf(1.0, load_value + delta * 0.34)
-		var bar := root.get_node_or_null("Loading/Progress") as ProgressBar
-		var percent := root.get_node_or_null("Loading/Percent") as Label
+		var bar := root.get_node_or_null("Progress") as ProgressBar
+		var percent := root.get_node_or_null("Percent") as Label
 		if bar: bar.value = load_value * 100.0
 		if percent: percent.text = "%d%%" % int(load_value * 100.0)
 		if load_value >= 1.0:
@@ -188,7 +188,7 @@ func show_settings() -> void:
 	_button(root, "−", Rect2(78, 725, 76, 60), _sensitivity_down)
 	_label(root, "%d / 10" % setting_sensitivity, Rect2(165, 725, 390, 60), 20, ORANGE, HORIZONTAL_ALIGNMENT_CENTER)
 	_button(root, "+", Rect2(566, 725, 76, 60), _sensitivity_up)
-	_button(root, "СОХРАНИТЬ И НАЗАД", Rect2(72, 930, 576, 68), func(): show_main_menu(), true)
+	_button(root, "СОХРАНИТЬ И НАЗАД", Rect2(72, 930, 576, 68), _settings_back, true)
 
 func show_hud() -> void:
 	current_screen = "game"
@@ -289,14 +289,3 @@ func _apply_settings() -> void:
 	var scales := [0.62, 0.75, 0.88, 1.0]
 	get_viewport().scaling_3d_scale = scales[setting_quality]
 
-func _settings_back() -> void:
-	if _settings_from_pause:
-		_settings_from_pause = false
-		show_pause()
-	else:
-		show_main_menu()
-
-func _apply_settings() -> void:
-	Engine.max_fps = setting_fps
-	var scales := [0.62, 0.75, 0.88, 1.0]
-	get_viewport().scaling_3d_scale = scales[setting_quality]
