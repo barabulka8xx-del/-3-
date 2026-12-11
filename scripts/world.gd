@@ -32,7 +32,7 @@ func _spawn_car() -> void:
 	_car.set("car_index", _car_index)
 	add_child(_car)
 	_car.global_position = spawn_position
-	_controls.set_car_name(_car_index)
+	_controls.call("set_car_name", _car_index)
 
 func _build_test_world() -> void:
 	var ground := StaticBody3D.new()
