@@ -24,7 +24,7 @@ func _change_car(direction: int) -> void:
 	_controls.call("set_car_name", _car_index)
 
 func _spawn_car() -> void:
-	var spawn_position := Vector3(0, 0.85, 0)
+	var spawn_position := Vector3(0, 0.05, 0)
 	if is_instance_valid(_car):
 		spawn_position = _car.global_position + Vector3(0, 0.1, 0)
 		_car.queue_free()
