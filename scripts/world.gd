@@ -252,7 +252,6 @@ func _build_test_world() -> void:
 	_world_root = Node3D.new()
 	_world_root.name = "PlayableWorld"
 	_world_root.visible = false
-	add_child(_world_root)
 	var ground := StaticBody3D.new()
 	ground.name = "Ground"
 	var terrain_surface := SurfaceTool.new()
@@ -299,6 +298,7 @@ func _build_test_world() -> void:
 	_build_roadside_props()
 	_build_coast_and_hills()
 	_build_intersection()
+	add_child(_world_root)
 
 func _build_road() -> void:
 	var asphalt := StandardMaterial3D.new()
