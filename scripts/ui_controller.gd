@@ -29,8 +29,7 @@ var setting_sensitivity := 5
 var _settings_from_pause := false
 
 func _ready() -> void:
-	await get_tree().process_frame
-	_initialize_ui()
+	get_tree().create_timer(0.1).timeout.connect(_initialize_ui, CONNECT_ONE_SHOT)
 
 func _initialize_ui() -> void:
 	layer = CanvasLayer.new()
@@ -43,6 +42,8 @@ func _initialize_ui() -> void:
 	show_loading()
 
 func _process(delta: float) -> void:
+	if not is_instance_valid(root):
+		return
 	if current_screen == "loading" and not load_done:
 		load_value = minf(1.0, load_value + delta * 0.42)
 		var bar := root.get_node_or_null("LoadBar") as ProgressBar
