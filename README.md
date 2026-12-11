@@ -1,22 +1,40 @@
 # RedX: Open World
 
-A free-roam 3D driving game prototype built with Godot 4.
+Бесплатная 3D-игра о свободной езде по открытому миру. Проект создаётся на Godot 4 с приоритетом Android и мобильной производительности.
 
-## Current direction
-- Open-world driving first: explore freely, no forced races or missions.
-- A connected environment planned around city streets, forest roads, hills and a beach.
-- Dynamic weather: clear skies, rain, fog and later snow.
-- Mobile-first performance targets, with Samsung Galaxy A34 as the initial reference device.
-- Realistic-feeling vehicle handling using Godot physics; graphics options will be tuned to device capability.
+## Что уже есть в проекте
 
-## Project status
-This repository is the starting point for the playable vertical slice. The first milestone is a stable drivable car, a test road, follow camera and weather controls. The larger world and additional vehicles will be added in stages.
+- Собственная процедурно собранная спортивная машина: отдельные панели кузова, стекла, оптика, бамперы, зеркала, спойлер, диски со спицами и шины.
+- Физическая основа автомобиля на RigidBody3D.
+- Тестовая площадка с асфальтовой дорогой, разметкой, фонарями, деревьями и зданиями на горизонте.
+- Система погоды: ясно, дождь и туман.
+- Сенсорные кнопки газа, тормоза и поворота для Android.
+- GitHub Actions для автоматической сборки отладочного Android APK.
 
-## Requirements
-- Godot Engine 4.3 or newer (Forward+ is not required; use the Mobile renderer for Android testing).
+## Управление
 
-## Run
-Open the project folder in Godot and run `scenes/main.tscn`.
+На телефоне: экранные кнопки газа, тормоза и поворота.
+На клавиатуре: W — газ, S — тормоз/задний ход, A/D — поворот.
 
-## License
-Project code: MIT. Third-party assets, when added, will retain their own licenses and credits.
+## Сборка Android
+
+При каждом push в ветку main GitHub Actions запускает сборку отладочного APK.
+Готовый файл появится в **Actions → последний запуск → Artifacts → RedX-Android-APK**.
+
+APK для тестирования подписывается отладочным ключом. Это не релизная сборка для Google Play.
+
+## Открыть проект
+
+1. Установить Godot 4.3.
+2. Открыть папку проекта в Godot.
+3. Запустить `scenes/main.tscn`.
+
+## Важно о графике и моделях
+
+Первая машина и тестовое окружение сейчас собраны мной процедурно из 3D-мешей прямо в проекте. Это не готовая сторонняя GLB-модель и пока не финальная высокополигональная машина. Дальше модель будет заменяться/дополняться качественными лицензированными 3D-ассетами, когда они будут проверены и добавлены в репозиторий.
+
+Проект пока находится на стадии раннего прототипа. Большая карта, дополнительные автомобили, полноценные погодные эффекты, звук, оптимизация и игровые меню ещё впереди.
+
+## Лицензия
+
+Код проекта распространяется по MIT. У каждого стороннего ассета будут отдельно указаны автор и лицензия.
