@@ -8,6 +8,7 @@ extends RigidBody3D
 @export_range(0, 9) var car_index := 0
 var _camera_pivot: Node3D
 var _wheel_nodes: Array[Node3D] = []
+var _steer_angle := 0.0
 
 func _ready() -> void:
 	_build_car_model()
@@ -20,12 +21,17 @@ func _physics_process(delta: float) -> void:
 	var forward_speed := linear_velocity.dot(forward)
 	if abs(forward_speed) < max_speed or sign(throttle) != sign(forward_speed):
 		apply_central_force(forward * throttle * engine_force)
-	if abs(forward_speed) > 1.0:
-		apply_torque(Vector3.UP * steer * steering_torque * sign(forward_speed))
+	if abs(forward_speed) > 0.15:
+		var steering_strength := clampf(abs(forward_speed) / 8.0, 0.25, 1.0)
+		apply_torque(Vector3.UP * steer * steering_torque * steering_strength * sign(forward_speed))
 	var lateral := global_transform.basis.x * linear_velocity.dot(global_transform.basis.x)
 	apply_central_force(-lateral * lateral_grip * mass)
-	for wheel in _wheel_nodes:
+	_steer_angle = move_toward(_steer_angle, steer * 0.48, delta * 3.5)
+	for i in range(_wheel_nodes.size()):
+		var wheel: Node3D = _wheel_nodes[i]
 		wheel.rotate_x(-forward_speed * delta / 0.38)
+		if i < 2:
+			wheel.rotation.y = _steer_angle
 
 func _mat(color: Color, metallic := 0.0, roughness := 0.5) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -47,6 +53,8 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, bevel
 func _build_car_model() -> void:
 	var paint_colors := [Color(0.82, 0.018, 0.028), Color(0.025, 0.045, 0.075), Color(0.02, 0.34, 0.72), Color(0.18, 0.2, 0.22), Color(0.8, 0.22, 0.025), Color(0.28, 0.035, 0.42), Color(0.78, 0.68, 0.12), Color(0.04, 0.48, 0.38), Color(0.72, 0.72, 0.76), Color(0.06, 0.065, 0.075)]
 	var red := _mat(paint_colors[clampi(car_index, 0, 9)], 0.78, 0.22)
+	var vehicle_scale := [Vector3(1.0, 1.0, 1.0), Vector3(1.0, 1.08, 1.04), Vector3(1.02, 0.92, 0.94), Vector3(1.06, 1.28, 1.08), Vector3(0.98, 1.02, 0.92), Vector3(1.0, 0.9, 1.12), Vector3(1.08, 1.12, 1.05), Vector3(0.96, 1.02, 0.96), Vector3(1.02, 0.88, 1.02), Vector3(1.0, 1.18, 1.1)]
+	var silhouette := vehicle_scale[clampi(car_index, 0, 9)]
 	var dark := _mat(Color(0.018, 0.024, 0.032), 0.15, 0.3)
 	var glass := _mat(Color(0.035, 0.095, 0.14), 0.55, 0.12)
 	var chrome := _mat(Color(0.55, 0.61, 0.67), 0.88, 0.2)
@@ -137,6 +145,9 @@ func _build_car_model() -> void:
 
 	# Cockpit hints visible through the glass.
 	_box(self, Vector3(1.25, 0.08, 0.42), Vector3(0, 1.03, -0.22), dark)
+	for child in get_children():
+		if child is MeshInstance3D and child.mesh is BoxMesh:
+			child.scale = silhouette
 	_box(self, Vector3(0.08, 0.22, 0.08), Vector3(0, 1.18, -0.22), chrome)
 
 func _build_camera() -> void:
