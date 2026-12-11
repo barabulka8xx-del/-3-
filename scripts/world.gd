@@ -87,7 +87,7 @@ func _build_showroom() -> void:
 		light.light_energy = data[2]
 		light.omni_range = data[3]
 		light.add_to_group("redx_showroom")
-		add_child(light)
+		call_deferred("add_child", light)
 	var floor := MeshInstance3D.new()
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(80, 80)
@@ -99,7 +99,7 @@ func _build_showroom() -> void:
 	floor.material_override = floor_mat
 	floor.add_to_group("redx_showroom")
 	floor.position.y = -0.31
-	add_child(floor)
+	call_deferred("add_child", floor)
 	var wall := MeshInstance3D.new()
 	var wall_mesh := PlaneMesh.new()
 	wall_mesh.size = Vector2(80, 28)
@@ -109,7 +109,7 @@ func _build_showroom() -> void:
 	wall_mat.albedo_color = Color(0.012, 0.022, 0.036)
 	wall.material_override = wall_mat
 	wall.position = Vector3(0, 13.5, -8.0)
-	add_child(wall)
+	call_deferred("add_child", wall)
 
 func _build_podium() -> void:
 	_podium = MeshInstance3D.new()
