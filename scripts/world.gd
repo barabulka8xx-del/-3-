@@ -117,10 +117,10 @@ func _start_game() -> void:
 		_world_built = true
 		if is_instance_valid(_podium):
 			_podium.visible = false
-		for child in get_children():
-			if child != _car and child != _ui and child != _podium:
-				child.visible = true
 	_is_playing = true
+	for child in get_children():
+		if child != _car and child != _ui and child != _podium:
+			child.visible = true
 	if is_instance_valid(_car):
 		_car.freeze = false
 		_car.global_position = Vector3(0, 0.6, 0)
@@ -139,6 +139,7 @@ func _resume_game() -> void:
 	_is_playing = true
 	if is_instance_valid(_car):
 		_car.freeze = false
+		_car.call_deferred("set_menu_camera", false)
 
 func _restart_game() -> void:
 	if is_instance_valid(_car):
