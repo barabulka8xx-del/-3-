@@ -79,6 +79,7 @@ func _build_showroom() -> void:
 	floor_mat.metallic = 0.32
 	floor_mat.roughness = 0.3
 	floor.material_override = floor_mat
+	floor.add_to_group("redx_showroom")
 	floor.position.y = -0.31
 	add_child(floor)
 	var wall := MeshInstance3D.new()
