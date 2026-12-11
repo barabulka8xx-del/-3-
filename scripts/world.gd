@@ -31,7 +31,7 @@ var _is_playing := false
 var _world_built := false
 
 func _ready() -> void:
-	get_tree().create_timer(0.1).timeout.connect(_initialize_game, CONNECT_ONE_SHOT)
+	get_tree().create_timer(0.5).timeout.connect(_initialize_game, CONNECT_ONE_SHOT)
 
 func _initialize_game() -> void:
 	randomize()
@@ -73,8 +73,9 @@ func _build_showroom() -> void:
 	_menu_camera.name = "ShowroomCamera"
 	_menu_camera.position = Vector3(8.8, 5.4, 11.5)
 	_menu_camera.fov = 43.0
-	_menu_camera.current = true
+	# Activated after the camera is attached to the scene tree.
 	call_deferred("add_child", _menu_camera)
+	call_deferred("_activate_showroom_camera")
 	_menu_camera.rotation = Vector3(-0.30, 0.65, 0)
 	for data in [
 		[Vector3(2.5, 7.0, 4.0), Color(0.72, 0.86, 1.0), 2.2, 18.0],
@@ -110,6 +111,10 @@ func _build_showroom() -> void:
 	wall.material_override = wall_mat
 	wall.position = Vector3(0, 13.5, -8.0)
 	call_deferred("add_child", wall)
+
+func _activate_showroom_camera() -> void:
+	if is_instance_valid(_menu_camera) and _menu_camera.is_inside_tree():
+		_menu_camera.make_current()
 
 func _build_podium() -> void:
 	_podium = MeshInstance3D.new()
