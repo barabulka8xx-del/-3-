@@ -17,6 +17,9 @@ var _steer_angle := 0.0
 var _camera_mode := 0
 
 func _ready() -> void:
+	call_deferred("_initialize_vehicle")
+
+func _initialize_vehicle() -> void:
 	_build_car_model()
 	_build_camera()
 
@@ -155,9 +158,9 @@ func toggle_camera() -> void:
 func _build_camera() -> void:
 	_camera_pivot = Node3D.new()
 	_camera_pivot.position = Vector3(0, 2.0, 0)
-	add_child(_camera_pivot)
 	var camera := Camera3D.new()
 	camera.current = true
 	camera.position = Vector3(0, 2.6, 7.2)
 	camera.rotation_degrees.x = -12
 	_camera_pivot.add_child(camera)
+	add_child(_camera_pivot)
