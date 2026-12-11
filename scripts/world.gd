@@ -39,7 +39,7 @@ func _initialize_game() -> void:
 	_ui = Node.new()
 	_ui.name = "RedXUI"
 	_ui.set_script(load("res://scripts/ui_controller.gd"))
-	call_deferred("add_child", _ui)
+	add_child(_ui)
 	_ui.set("car_index", _car_index)
 	_ui.connect("play_requested", Callable(self, "_start_game"))
 	_ui.connect("car_change_requested", Callable(self, "_change_car"))
@@ -74,9 +74,9 @@ func _build_showroom() -> void:
 	_menu_camera.position = Vector3(8.8, 5.4, 11.5)
 	_menu_camera.fov = 43.0
 	# Activated after the camera is attached to the scene tree.
-	call_deferred("add_child", _menu_camera)
-	call_deferred("_activate_showroom_camera")
 	_menu_camera.rotation = Vector3(-0.30, 0.65, 0)
+	add_child(_menu_camera)
+	_menu_camera.make_current()
 	for data in [
 		[Vector3(2.5, 7.0, 4.0), Color(0.72, 0.86, 1.0), 2.2, 18.0],
 		[Vector3(-5.0, 4.5, -3.0), Color(0.08, 0.58, 1.0), 3.0, 15.0],
@@ -154,12 +154,11 @@ func _spawn_car() -> void:
 	_car = CAR_SCENE.instantiate()
 	_car.set("car_index", _car_index)
 	_car.set("menu_mode", not _is_playing)
-	call_deferred("add_child", _car)
-	_car.global_position = Vector3(0, 0.18 if not _is_playing else 0.65, 0)
+	_car.position = Vector3(0, 0.18 if not _is_playing else 0.65, 0)
+	add_child(_car)
 	_car.freeze = not _is_playing
 	_car.linear_velocity = Vector3.ZERO
 	_car.angular_velocity = Vector3.ZERO
-	_car.call_deferred("set_menu_camera", not _is_playing)
 
 func _change_car(direction: int) -> void:
 	_car_index = posmod(_car_index + direction, CAR_NAMES.size())
