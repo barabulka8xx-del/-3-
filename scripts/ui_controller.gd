@@ -5,6 +5,7 @@ signal car_change_requested(direction: int)
 signal camera_requested
 signal weather_requested
 signal day_requested
+signal pause_requested
 signal resume_requested
 signal restart_requested
 signal menu_requested
@@ -173,18 +174,18 @@ func show_settings() -> void:
 	_panel(root, Rect2(48, 270, 624, 610))
 	_label(root, "КАЧЕСТВО ГРАФИКИ", Rect2(76, 305, 560, 38), 15, Color(0.7, 0.8, 0.9))
 	var qualities := ["LOW", "MEDIUM", "HIGH", "ULTRA"]
-	_button(root, "−", Rect2(78, 360, 76, 60), func(): setting_quality = posmod(setting_quality - 1, 4); show_settings())
+	_button(root, "−", Rect2(78, 360, 76, 60), _quality_down)
 	_label(root, qualities[setting_quality], Rect2(165, 360, 390, 60), 20, ORANGE, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(root, "+", Rect2(566, 360, 76, 60), func(): setting_quality = posmod(setting_quality + 1, 4); show_settings())
+	_button(root, "+", Rect2(566, 360, 76, 60), _quality_up)
 	_label(root, "ЛИМИТ КАДРОВ", Rect2(76, 465, 560, 38), 15, Color(0.7, 0.8, 0.9))
-	_button(root, "30 FPS", Rect2(78, 520, 170, 62), func(): setting_fps = 30; show_settings())
-	_button(root, "45 FPS", Rect2(275, 520, 170, 62), func(): setting_fps = 45; show_settings())
-	_button(root, "60 FPS", Rect2(472, 520, 170, 62), func(): setting_fps = 60; show_settings())
+	_button(root, "30 FPS", Rect2(78, 520, 170, 62), _fps_30)
+	_button(root, "45 FPS", Rect2(275, 520, 170, 62), _fps_45)
+	_button(root, "60 FPS", Rect2(472, 520, 170, 62), _fps_60)
 	_label(root, "ТЕКУЩИЙ ЛИМИТ: %d FPS" % setting_fps, Rect2(76, 600, 560, 30), 12, BLUE, HORIZONTAL_ALIGNMENT_CENTER)
 	_label(root, "ЧУВСТВИТЕЛЬНОСТЬ УПРАВЛЕНИЯ", Rect2(76, 670, 560, 38), 15, Color(0.7, 0.8, 0.9))
-	_button(root, "−", Rect2(78, 725, 76, 60), func(): setting_sensitivity = maxi(1, setting_sensitivity - 1); show_settings())
+	_button(root, "−", Rect2(78, 725, 76, 60), _sensitivity_down)
 	_label(root, "%d / 10" % setting_sensitivity, Rect2(165, 725, 390, 60), 20, ORANGE, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(root, "+", Rect2(566, 725, 76, 60), func(): setting_sensitivity = mini(10, setting_sensitivity + 1); show_settings())
+	_button(root, "+", Rect2(566, 725, 76, 60), _sensitivity_up)
 	_button(root, "СОХРАНИТЬ И НАЗАД", Rect2(72, 930, 576, 68), func(): show_main_menu(), true)
 
 func show_hud() -> void:
@@ -214,15 +215,16 @@ func update_speed(value: float) -> void:
 
 func show_pause() -> void:
 	current_screen = "pause"
+	pause_requested.emit()
 	_clear()
 	_background("ПАУЗА", "ТВОЯ ПОЕЗДКА ПРИОСТАНОВЛЕНА")
-	_button(root, "ПРОДОЛЖИТЬ", Rect2(72, 300, 576, 72), func(): resume_requested.emit(); show_hud(), true)
+	_button(root, "ПРОДОЛЖИТЬ", Rect2(72, 300, 576, 72), _resume_pressed, true)
 	_button(root, "НАСТРОЙКИ", Rect2(72, 390, 576, 66), func(): show_settings_from_pause())
 	_button(root, "СМЕНИТЬ ВРЕМЯ СУТОК", Rect2(72, 474, 576, 66), func(): day_requested.emit())
 	_button(root, "СМЕНИТЬ КАМЕРУ", Rect2(72, 558, 576, 66), func(): camera_requested.emit())
 	_button(root, "СМЕНИТЬ МАШИНУ", Rect2(72, 642, 576, 66), func(): _change_car(1); show_pause())
-	_button(root, "ПЕРЕЗАПУСК", Rect2(72, 726, 276, 66), func(): restart_requested.emit(); show_hud())
-	_button(root, "В ГЛАВНОЕ МЕНЮ", Rect2(372, 726, 276, 66), func(): menu_requested.emit(); show_main_menu())
+	_button(root, "ПЕРЕЗАПУСК", Rect2(72, 726, 276, 66), _restart_pressed)
+	_button(root, "В ГЛАВНОЕ МЕНЮ", Rect2(372, 726, 276, 66), _menu_pressed)
 
 func show_settings_from_pause() -> void:
 	show_settings()
@@ -232,3 +234,43 @@ func _bind_hold(button: Button, action: String) -> void:
 	button.button_down.connect(func(): Input.action_press(action))
 	button.button_up.connect(func(): Input.action_release(action))
 	button.tree_exiting.connect(func(): Input.action_release(action))
+
+func _quality_down() -> void:
+	setting_quality = posmod(setting_quality - 1, 4)
+	show_settings()
+
+func _quality_up() -> void:
+	setting_quality = posmod(setting_quality + 1, 4)
+	show_settings()
+
+func _fps_30() -> void:
+	setting_fps = 30
+	show_settings()
+
+func _fps_45() -> void:
+	setting_fps = 45
+	show_settings()
+
+func _fps_60() -> void:
+	setting_fps = 60
+	show_settings()
+
+func _sensitivity_down() -> void:
+	setting_sensitivity = maxi(1, setting_sensitivity - 1)
+	show_settings()
+
+func _sensitivity_up() -> void:
+	setting_sensitivity = mini(10, setting_sensitivity + 1)
+	show_settings()
+
+func _resume_pressed() -> void:
+	resume_requested.emit()
+	show_hud()
+
+func _restart_pressed() -> void:
+	restart_requested.emit()
+	show_hud()
+
+func _menu_pressed() -> void:
+	menu_requested.emit()
+	show_main_menu()
