@@ -298,7 +298,7 @@ func _build_test_world() -> void:
 	_build_roadside_props()
 	_build_coast_and_hills()
 	_build_intersection()
-	add_child(_world_root)
+	call_deferred("add_child", _world_root)
 
 func _build_road() -> void:
 	var asphalt := StandardMaterial3D.new()
