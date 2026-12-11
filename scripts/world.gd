@@ -284,6 +284,7 @@ func _build_test_world() -> void:
 	ground_mesh.material_override = grass
 	ground.add_child(ground_mesh)
 	var floor_shape := CollisionShape3D.new()
+	floor_shape.name = "TerrainCollision"
 	var terrain_collision := ConcavePolygonShape3D.new()
 	terrain_collision.data = terrain_mesh.get_faces()
 	floor_shape.shape = terrain_collision
