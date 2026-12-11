@@ -57,6 +57,9 @@ func _build_test_world() -> void:
 	_build_lamps()
 	_build_trees()
 	_build_city_edge()
+	_build_mountains()
+	_build_city_details()
+	_build_roadside_props()
 
 func _build_road() -> void:
 	var asphalt := StandardMaterial3D.new()
@@ -167,3 +170,96 @@ func _build_city_edge() -> void:
 		building.material_override = material
 		building.position = Vector3(-30.0 - float(i % 2) * 9.0, building_mesh.size.y * 0.5, -65.0 + float(i) * 14.0)
 		add_child(building)
+
+func _build_mountains() -> void:
+	var rock_colors := [Color(0.31, 0.36, 0.39), Color(0.39, 0.43, 0.44), Color(0.27, 0.32, 0.35)]
+	for i in range(15):
+		var mountain := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.0
+		mesh.bottom_radius = 12.0 + float(i % 4) * 3.0
+		mesh.height = 24.0 + float(i % 5) * 5.0
+		mesh.radial_segments = 7
+		mountain.mesh = mesh
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = rock_colors[i % rock_colors.size()]
+		mat.roughness = 1.0
+		mountain.material_override = mat
+		mountain.position = Vector3(-100.0 + float(i) * 14.0, mesh.height * 0.42, -125.0 - float(i % 3) * 9.0)
+		add_child(mountain)
+		var snow := MeshInstance3D.new()
+		var cap := CylinderMesh.new()
+		cap.top_radius = 0.0
+		cap.bottom_radius = mesh.bottom_radius * 0.31
+		cap.height = mesh.height * 0.29
+		cap.radial_segments = 7
+		snow.mesh = cap
+		var snow_mat := StandardMaterial3D.new()
+		snow_mat.albedo_color = Color(0.78, 0.84, 0.88)
+		snow_mat.roughness = 0.95
+		snow.material_override = snow_mat
+		snow.position = mountain.position + Vector3(0, mesh.height * 0.34, 0)
+		add_child(snow)
+
+func _build_city_details() -> void:
+	var window_mat := StandardMaterial3D.new()
+	window_mat.albedo_color = Color(0.13, 0.29, 0.38)
+	window_mat.metallic = 0.18
+	window_mat.roughness = 0.24
+	var lit_window := StandardMaterial3D.new()
+	lit_window.albedo_color = Color(0.92, 0.68, 0.34)
+	lit_window.emission_enabled = true
+	lit_window.emission = Color(0.8, 0.38, 0.12)
+	lit_window.emission_energy_multiplier = 0.35
+	for i in range(12):
+		var x := -30.0 - float(i % 2) * 9.0
+		var z := -65.0 + float(i) * 14.0
+		var height := 8.0 + float(i % 4) * 2.5
+		for floor_index in range(2, int(height / 2.0)):
+			for column in range(2):
+				var window := MeshInstance3D.new()
+				var pane := BoxMesh.new()
+				pane.size = Vector3(0.72, 0.9, 0.07)
+				window.mesh = pane
+				window.material_override = lit_window if (i + floor_index + column) % 7 == 0 else window_mat
+				window.position = Vector3(x + (float(column) - 0.5) * 2.5, float(floor_index) * 2.0, z - 3.56)
+				add_child(window)
+		var roof := MeshInstance3D.new()
+		var roof_mesh := BoxMesh.new()
+		roof_mesh.size = Vector3(7.8 + float(i % 3), 0.28, 7.8)
+		roof.mesh = roof_mesh
+		var roof_mat := StandardMaterial3D.new()
+		roof_mat.albedo_color = Color(0.12, 0.16, 0.2) if i % 2 == 0 else Color(0.28, 0.12, 0.1)
+		roof.material_override = roof_mat
+		roof.position = Vector3(x, height + 0.12, z)
+		add_child(roof)
+
+func _build_roadside_props() -> void:
+	var curb_mat := StandardMaterial3D.new()
+	curb_mat.albedo_color = Color(0.48, 0.5, 0.49)
+	var rail_mat := StandardMaterial3D.new()
+	rail_mat.albedo_color = Color(0.34, 0.38, 0.4)
+	rail_mat.metallic = 0.62
+	for side in [-1.0, 1.0]:
+		var curb := MeshInstance3D.new()
+		var curb_mesh := BoxMesh.new()
+		curb_mesh.size = Vector3(0.75, 0.18, 190.0)
+		curb.mesh = curb_mesh
+		curb.material_override = curb_mat
+		curb.position = Vector3(side * 7.0, 0.02, 0)
+		add_child(curb)
+		for z in range(-85, 86, 10):
+			var post := MeshInstance3D.new()
+			var post_mesh := BoxMesh.new()
+			post_mesh.size = Vector3(0.12, 0.62, 0.12)
+			post.mesh = post_mesh
+			post.material_override = rail_mat
+			post.position = Vector3(side * 9.2, 0.34, z)
+			add_child(post)
+		var rail := MeshInstance3D.new()
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(0.12, 0.14, 190.0)
+		rail.mesh = rail_mesh
+		rail.material_override = rail_mat
+		rail.position = Vector3(side * 9.2, 0.65, 0)
+		add_child(rail)
