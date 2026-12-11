@@ -34,7 +34,7 @@ func _ready() -> void:
 	add_child(layer)
 	root = Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(root)
 	show_loading()
 
@@ -62,21 +62,19 @@ func _rect(x: float, y: float, w: float, h: float) -> Rect2:
 	return Rect2(x * s.x / 1280.0, y * s.y / 720.0, w * s.x / 1280.0, h * s.y / 720.0)
 
 func _background(dim := 0.34) -> void:
-	var art := TextureRect.new()
-	art.texture = load(ART)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_child(art)
-	var shade := ColorRect.new()
-	shade.color = Color(0.005, 0.01, 0.018, dim)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_child(shade)
-	var left_fade := ColorRect.new()
-	left_fade.color = Color(0.008, 0.014, 0.023, 0.74)
-	left_fade.position = _rect(0, 0, 520, 720).position
-	left_fade.size = _rect(0, 0, 520, 720).size
-	root.add_child(left_fade)
+	# Transparent HUD over the real 3D showroom camera.
+	var panel := ColorRect.new()
+	panel.color = Color(0.004, 0.009, 0.016, clampf(dim + 0.28, 0.45, 0.82))
+	panel.position = _rect(0, 0, 470, 720).position
+	panel.size = _rect(0, 0, 470, 720).size
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(panel)
+	var edge := ColorRect.new()
+	edge.color = Color(0.04, 0.58, 0.82, 0.95)
+	edge.position = _rect(466, 0, 2, 720).position
+	edge.size = _rect(466, 0, 2, 720).size
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(edge)
 
 func _label(text: String, r: Rect2, size := 18, color := Color.WHITE, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
@@ -96,6 +94,7 @@ func _button(text: String, r: Rect2, cb: Callable, primary := false) -> Button:
 	b.position = r.position
 	b.size = r.size
 	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
 	b.add_theme_font_size_override("font_size", 18)
 	b.add_theme_color_override("font_color", Color.WHITE)
 	var normal := StyleBoxFlat.new()
@@ -144,18 +143,19 @@ func show_loading() -> void:
 func show_main_menu() -> void:
 	current_screen = "menu"
 	_clear()
-	_background(0.26)
+	_background(0.18)
 	_brand()
-	_label("ТВОЯ ДОРОГА.", _rect(48, 165, 470, 56), 35, Color.WHITE)
-	_label("ТВОИ ПРАВИЛА.", _rect(48, 214, 470, 56), 35, BLUE)
-	_label("Выбери автомобиль и отправляйся в открытый мир.", _rect(50, 278, 455, 44), 13, Color(0.77, 0.83, 0.89))
-	_label("ТЕКУЩИЙ АВТОМОБИЛЬ", _rect(50, 350, 360, 25), 11, Color(0.62, 0.74, 0.84))
-	_label(CARS[car_index], _rect(50, 378, 420, 44), 25, Color.WHITE)
-	_label("%02d / 10    •    СЛУЧАЙНЫЙ ВЫБОР" % (car_index + 1), _rect(50, 420, 420, 24), 11, ORANGE)
-	_button("ИГРАТЬ", _rect(48, 478, 390, 62), func(): play_requested.emit(), true)
-	_button("ГАРАЖ", _rect(48, 552, 390, 50), func(): show_garage())
-	_button("НАСТРОЙКИ", _rect(48, 614, 390, 50), func(): show_settings())
-	_label("REDX  •  OPEN WORLD", _rect(1010, 674, 220, 20), 10, Color(0.78, 0.84, 0.9), HORIZONTAL_ALIGNMENT_RIGHT)
+	_label("OPEN WORLD", _rect(48, 145, 350, 28), 12, ORANGE)
+	_label("ТВОЯ ДОРОГА.", _rect(48, 184, 410, 52), 34, Color.WHITE)
+	_label("ТВОИ ПРАВИЛА.", _rect(48, 230, 410, 52), 34, BLUE)
+	_label("Свободная езда начинается здесь.", _rect(50, 292, 380, 30), 13, Color(0.77, 0.83, 0.89))
+	_label("СЕЙЧАС НА ПОДИУМЕ", _rect(50, 365, 360, 24), 11, Color(0.62, 0.74, 0.84))
+	_label(CARS[car_index], _rect(50, 390, 390, 42), 25, Color.WHITE)
+	_label("АВТОМОБИЛЬ %02d ИЗ 10  /  СЛУЧАЙНЫЙ ВЫБОР" % (car_index + 1), _rect(50, 431, 390, 24), 10, ORANGE)
+	_button("ИГРАТЬ", _rect(48, 492, 370, 58), func(): play_requested.emit(), true)
+	_button("ГАРАЖ", _rect(48, 562, 370, 48), func(): show_garage())
+	_button("НАСТРОЙКИ", _rect(48, 620, 370, 48), func(): show_settings())
+	_label("REDX  /  MOBILE EDITION", _rect(960, 674, 270, 20), 10, Color(0.78, 0.84, 0.9), HORIZONTAL_ALIGNMENT_RIGHT)
 
 func show_garage() -> void:
 	current_screen = "garage"
