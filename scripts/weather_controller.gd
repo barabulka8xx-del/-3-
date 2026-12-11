@@ -10,6 +10,9 @@ var _sun: DirectionalLight3D
 func _ready() -> void:
 	_world_environment = get_parent().get_node_or_null("WorldEnvironment")
 	_sun = get_parent().get_node_or_null("Sun")
+	get_tree().create_timer(0.1).timeout.connect(_initialize_weather, CONNECT_ONE_SHOT)
+
+func _initialize_weather() -> void:
 	_create_rain()
 	apply_weather()
 
