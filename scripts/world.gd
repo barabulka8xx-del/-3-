@@ -1,15 +1,38 @@
 extends Node3D
 
 const CAR_SCENE := preload("res://scenes/vehicle.tscn")
+const CAR_NAMES := ["REDLINE GT", "NIGHTFALL", "VORTEX S", "RANGER X", "STREET RS", "ECLIPSE", "THUNDER", "NOVA GT", "APEX R", "PHANTOM"]
+var _controls: Node
+var _car: RigidBody3D
+var _car_index := 0
 
 func _ready() -> void:
-	var controls := Node.new()
-	controls.set_script(load("res://scripts/mobile_controls.gd"))
-	add_child(controls)
 	_build_test_world()
-	var car := CAR_SCENE.instantiate()
-	add_child(car)
-	car.global_position = Vector3(0, 0.75, 0)
+	_controls = Node.new()
+	_controls.set_script(load("res://scripts/mobile_controls.gd"))
+	add_child(_controls)
+	_controls.car_change_requested.connect(_change_car)
+	_spawn_car()
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(_car) and is_instance_valid(_controls):
+		_controls.update_vehicle(_car)
+
+func _change_car(direction: int) -> void:
+	_car_index = posmod(_car_index + direction, CAR_NAMES.size())
+	_spawn_car()
+	_controls.set_car_name(_car_index)
+
+func _spawn_car() -> void:
+	var spawn_position := Vector3(0, 0.85, 0)
+	if is_instance_valid(_car):
+		spawn_position = _car.global_position + Vector3(0, 0.1, 0)
+		_car.queue_free()
+	_car = CAR_SCENE.instantiate()
+	_car.car_index = _car_index
+	add_child(_car)
+	_car.global_position = spawn_position
+	_controls.set_car_name(_car_index)
 
 func _build_test_world() -> void:
 	var ground := StaticBody3D.new()
@@ -47,7 +70,7 @@ func _build_road() -> void:
 	road.position.y = 0.03
 	add_child(road)
 	var line_mat := StandardMaterial3D.new()
-	line_mat.albedo_color = Color(0.92, 0.82, 0.52)
+	line_mat.albedo_color = Color(0.95, 0.94, 0.82)
 	for z in range(-90, 91, 10):
 		var stripe := MeshInstance3D.new()
 		var stripe_mesh := BoxMesh.new()
@@ -105,12 +128,11 @@ func _build_lamps() -> void:
 func _build_trees() -> void:
 	var trunk_mat := StandardMaterial3D.new()
 	trunk_mat.albedo_color = Color(0.19, 0.105, 0.055)
-	var leaf_mat := StandardMaterial3D.new()
-	leaf_mat.albedo_color = Color(0.055, 0.22, 0.105)
-	for i in range(34):
+	var leaf_colors := [Color(0.055, 0.22, 0.105), Color(0.09, 0.28, 0.12), Color(0.16, 0.3, 0.09)]
+	for i in range(54):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var z := -92.0 + float(i) * 5.5
-		var x := side * (18.0 + float(i % 4) * 3.5)
+		var z := -96.0 + float(i) * 3.6
+		var x := side * (17.0 + float(i % 5) * 4.0)
 		var trunk := MeshInstance3D.new()
 		var trunk_mesh := CylinderMesh.new()
 		trunk_mesh.top_radius = 0.18
@@ -125,20 +147,23 @@ func _build_trees() -> void:
 		crown_mesh.radius = 1.65
 		crown_mesh.height = 3.3
 		crown.mesh = crown_mesh
+		var leaf_mat := StandardMaterial3D.new()
+		leaf_mat.albedo_color = leaf_colors[i % leaf_colors.size()]
 		crown.material_override = leaf_mat
 		crown.position = Vector3(x, 3.35, z)
 		crown.scale = Vector3(1.0, 1.15, 1.0)
 		add_child(crown)
 
 func _build_city_edge() -> void:
-	for i in range(8):
+	var building_colors := [Color(0.22, 0.25, 0.29), Color(0.32, 0.29, 0.25), Color(0.24, 0.3, 0.34), Color(0.38, 0.34, 0.29)]
+	for i in range(12):
 		var building := MeshInstance3D.new()
 		var building_mesh := BoxMesh.new()
 		building_mesh.size = Vector3(7.0 + float(i % 3), 8.0 + float(i % 4) * 2.5, 7.0)
 		building.mesh = building_mesh
 		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(0.22 + float(i % 3) * 0.04, 0.25, 0.29)
+		material.albedo_color = building_colors[i % building_colors.size()]
 		material.roughness = 0.82
 		building.material_override = material
-		building.position = Vector3(-30.0 - float(i % 2) * 9.0, building_mesh.size.y * 0.5, -65.0 + float(i) * 17.0)
+		building.position = Vector3(-30.0 - float(i % 2) * 9.0, building_mesh.size.y * 0.5, -65.0 + float(i) * 14.0)
 		add_child(building)
