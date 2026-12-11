@@ -10,7 +10,7 @@ signal resume_requested
 signal restart_requested
 signal menu_requested
 
-const CARS := ["REDLINE GT", "NIGHTFALL", "VORTEX S", "RANGER X", "STREET RS", "ECLIPSE", "THUNDER", "NOVA GT", "APEX R", "PHANTOM"]
+const CARS := ["REDLINE GT", "NIGHTFALL R", "VORTEX X", "APEX SEDAN", "STREET SEDAN", "ECLIPSE SUV", "THUNDER SUV", "NOVA VAN", "CARGO SPORT", "TITAN TRUCK"]
 const BLUE := Color(0.12, 0.68, 0.94)
 const ORANGE := Color(1.0, 0.34, 0.13)
 const BG := Color(0.012, 0.018, 0.028, 0.94)
