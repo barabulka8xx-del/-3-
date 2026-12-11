@@ -7,6 +7,7 @@ extends RigidBody3D
 @export var downforce_strength := 1.35
 
 @export_range(0, 9) var car_index := 0
+@export var menu_mode := true
 var _camera_pivot: Node3D
 var _wheel_nodes: Array[Node3D] = []
 var _wheel_rays: Array[RayCast3D] = []
@@ -163,4 +164,5 @@ func _build_camera() -> void:
 	camera.rotation_degrees.x = -12
 	_camera_pivot.add_child(camera)
 	add_child(_camera_pivot)
-	camera.make_current()
+	if not menu_mode:
+		camera.make_current()
