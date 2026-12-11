@@ -154,6 +154,35 @@ func _build_car_model() -> void:
 			child.scale = silhouette
 	_box(self, Vector3(0.08, 0.22, 0.08), Vector3(0, 1.18, -0.22), chrome)
 
+
+	# Body-kit signatures make the selectable classes visually distinguishable.
+	if car_index == 1:
+		_box(self, Vector3(1.62, 0.12, 0.72), Vector3(0, 1.69, 1.78), dark)
+	elif car_index == 2:
+		_box(self, Vector3(1.45, 0.16, 0.5), Vector3(0, 1.68, 1.65), red)
+		_box(self, Vector3(1.7, 0.08, 0.22), Vector3(0, 0.4, -2.28), chrome)
+	elif car_index == 3:
+		_box(self, Vector3(1.6, 0.13, 1.85), Vector3(0, 1.72, -0.1), dark)
+		_box(self, Vector3(1.45, 0.1, 0.1), Vector3(0, 1.8, -0.1), chrome)
+	elif car_index == 4:
+		_box(self, Vector3(1.8, 0.32, 0.72), Vector3(0, 1.05, 1.45), red)
+	elif car_index == 5:
+		_box(self, Vector3(1.6, 0.12, 0.5), Vector3(0, 1.72, 1.7), dark)
+		_box(self, Vector3(1.9, 0.08, 0.3), Vector3(0, 0.36, -2.25), dark)
+	elif car_index == 6:
+		_box(self, Vector3(1.72, 0.52, 1.15), Vector3(0, 1.05, 1.35), red)
+		_box(self, Vector3(1.55, 0.08, 0.08), Vector3(0, 1.34, 0.82), chrome)
+	elif car_index == 7:
+		_box(self, Vector3(1.7, 0.12, 0.62), Vector3(0, 1.7, 1.7), red)
+		for side in [-1.0, 1.0]:
+			_box(self, Vector3(0.1, 0.2, 0.1), Vector3(side * 0.62, 1.55, 1.68), dark)
+	elif car_index == 8:
+		_box(self, Vector3(1.85, 0.09, 0.45), Vector3(0, 1.35, 1.92), dark)
+		_box(self, Vector3(1.5, 0.06, 0.18), Vector3(0, 1.42, 1.92), chrome)
+	elif car_index == 9:
+		_box(self, Vector3(1.7, 0.18, 0.92), Vector3(0, 0.85, -1.45), red)
+		_box(self, Vector3(1.62, 0.12, 0.45), Vector3(0, 1.7, 1.7), dark)
+
 func _build_camera() -> void:
 	_camera_pivot = Node3D.new()
 	_camera_pivot.position = Vector3(0, 2.0, 0)
