@@ -43,7 +43,13 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path . --quit
       - name: Runtime smoke test (cars, showroom and world)
-        run: godot --headless --path . --script res://tests/smoke_test.gd
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/smoke_test.gd 2>&1 | tee smoke.log
+          if grep -E "SCRIPT ERROR:|ERROR:" smoke.log; then
+            echo "Godot runtime errors detected"
+            exit 1
+          fi
       - name: Export debug APK
         run: |
           mkdir -p build
