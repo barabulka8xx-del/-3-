@@ -159,8 +159,8 @@ func _build_camera() -> void:
 	_camera_pivot = Node3D.new()
 	_camera_pivot.position = Vector3(0, 2.0, 0)
 	var camera := Camera3D.new()
-	camera.current = true
 	camera.position = Vector3(0, 2.6, 7.2)
 	camera.rotation_degrees.x = -12
 	_camera_pivot.add_child(camera)
 	add_child(_camera_pivot)
+	camera.make_current()
