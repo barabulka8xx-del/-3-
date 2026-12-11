@@ -2,6 +2,20 @@ extends Node3D
 
 const CAR_SCENE := preload("res://scenes/vehicle.tscn")
 const CAR_NAMES := ["REDLINE GT", "NIGHTFALL", "VORTEX S", "RANGER X", "STREET RS", "ECLIPSE", "THUNDER", "NOVA GT", "APEX R", "PHANTOM"]
+const TREE_SCENES := [
+	preload("res://assets/environment/tree-default.glb"),
+	preload("res://assets/environment/tree-oak.glb"),
+	preload("res://assets/environment/tree-pine.glb")
+]
+const PALM_SCENE := preload("res://assets/environment/tree-palm.glb")
+const BUILDING_SCENES := [
+	preload("res://assets/environment/building-a.glb"),
+	preload("res://assets/environment/building-b.glb"),
+	preload("res://assets/environment/building-c.glb"),
+	preload("res://assets/environment/building-d.glb"),
+	preload("res://assets/environment/building-e.glb"),
+	preload("res://assets/environment/building-f.glb")
+]
 var _ui: Node
 var _car: RigidBody3D
 var _car_index := 0
@@ -248,7 +262,6 @@ func _build_test_world() -> void:
 	_build_trees()
 	_build_city_edge()
 	_build_mountains()
-	_build_city_details()
 	_build_roadside_props()
 	_build_coast_and_hills()
 	_build_intersection()
@@ -353,77 +366,29 @@ func _build_lamps() -> void:
 			_world_root.add_child(bulb)
 
 func _build_trees() -> void:
-	var trunk_mat := StandardMaterial3D.new()
-	trunk_mat.albedo_color = Color(0.19, 0.105, 0.055)
-	var leaf_colors := [Color(0.055, 0.22, 0.105), Color(0.09, 0.28, 0.12), Color(0.16, 0.3, 0.09)]
-	for i in range(100):
+	# Repeated instances of optimized, original CC0 tree models.
+	for i in range(84):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var z := -96.0 + float(i) * 4.0
-		var x := side * (17.0 + float(i % 5) * 4.0)
-		var trunk := MeshInstance3D.new()
-		var trunk_mesh := CylinderMesh.new()
-		trunk_mesh.top_radius = 0.18
-		trunk_mesh.bottom_radius = 0.28
-		trunk_mesh.height = 2.6
-		trunk.mesh = trunk_mesh
-		trunk.material_override = trunk_mat
-		trunk.position = Vector3(x, 1.3, z)
-		_world_root.add_child(trunk)
-		var crown := MeshInstance3D.new()
-		var crown_mesh := SphereMesh.new()
-		crown_mesh.radius = 1.65
-		crown_mesh.height = 3.3
-		crown.mesh = crown_mesh
-		var leaf_mat := StandardMaterial3D.new()
-		leaf_mat.albedo_color = leaf_colors[i % leaf_colors.size()]
-		crown.material_override = leaf_mat
-		crown.position = Vector3(x, 3.35, z)
-		crown.scale = Vector3(1.0, 1.15, 1.0)
-		_world_root.add_child(crown)
+		var row := float(i / 2)
+		var x := side * (27.0 + float(i % 4) * 5.5)
+		var z := -205.0 + row * 9.8
+		var tree := TREE_SCENES[i % TREE_SCENES.size()].instantiate() as Node3D
+		tree.position = Vector3(x, 0.0, z)
+		var scale_value := 3.25 + float(i % 3) * 0.45
+		tree.scale = Vector3.ONE * scale_value
+		tree.rotation.y = float(i % 7) * 0.73
+		_world_root.add_child(tree)
 
 func _build_city_edge() -> void:
-	var building_colors := [Color(0.22, 0.25, 0.29), Color(0.32, 0.29, 0.25), Color(0.24, 0.3, 0.34), Color(0.38, 0.34, 0.29)]
-	for i in range(12):
-		var building := MeshInstance3D.new()
-		var building_mesh := BoxMesh.new()
-		building_mesh.size = Vector3(7.0 + float(i % 3), 8.0 + float(i % 4) * 2.5, 7.0)
-		building.mesh = building_mesh
-		var material := StandardMaterial3D.new()
-		material.albedo_color = building_colors[i % building_colors.size()]
-		material.roughness = 0.82
-		building.material_override = material
-		building.position = Vector3(-30.0 - float(i % 2) * 9.0, building_mesh.size.y * 0.5, -65.0 + float(i) * 14.0)
+	# A small suburban district built from six different detailed 3D buildings.
+	for i in range(18):
+		var building := BUILDING_SCENES[i % BUILDING_SCENES.size()].instantiate() as Node3D
+		var row := float(i / 3)
+		var column := float(i % 3)
+		building.position = Vector3(-34.0 - column * 22.0, 0.0, -165.0 + row * 58.0)
+		building.scale = Vector3.ONE * (9.5 + float(i % 3) * 0.6)
+		building.rotation.y = float((i * 3) % 4) * PI * 0.5
 		_world_root.add_child(building)
-
-func _build_mountains() -> void:
-	var rock_colors := [Color(0.31, 0.36, 0.39), Color(0.39, 0.43, 0.44), Color(0.27, 0.32, 0.35)]
-	for i in range(15):
-		var mountain := MeshInstance3D.new()
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = 0.0
-		mesh.bottom_radius = 12.0 + float(i % 4) * 3.0
-		mesh.height = 24.0 + float(i % 5) * 5.0
-		mesh.radial_segments = 7
-		mountain.mesh = mesh
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = rock_colors[i % rock_colors.size()]
-		mat.roughness = 1.0
-		mountain.material_override = mat
-		mountain.position = Vector3(-100.0 + float(i) * 14.0, mesh.height * 0.42, -125.0 - float(i % 3) * 9.0)
-		_world_root.add_child(mountain)
-		var snow := MeshInstance3D.new()
-		var cap := CylinderMesh.new()
-		cap.top_radius = 0.0
-		cap.bottom_radius = mesh.bottom_radius * 0.31
-		cap.height = mesh.height * 0.29
-		cap.radial_segments = 7
-		snow.mesh = cap
-		var snow_mat := StandardMaterial3D.new()
-		snow_mat.albedo_color = Color(0.78, 0.84, 0.88)
-		snow_mat.roughness = 0.95
-		snow.material_override = snow_mat
-		snow.position = mountain.position + Vector3(0, mesh.height * 0.34, 0)
-		_world_root.add_child(snow)
 
 func _build_city_details() -> void:
 	var window_mat := StandardMaterial3D.new()
@@ -523,31 +488,14 @@ func _build_coast_and_hills() -> void:
 		hill.scale = Vector3(1.5, 0.7, 1.2)
 		hill.position = Vector3(-62.0 - float(i % 3) * 8.0, 0.0, -100.0 + float(i) * 18.0)
 		_world_root.add_child(hill)
-	var palm_trunk := StandardMaterial3D.new()
-	palm_trunk.albedo_color = Color(0.38, 0.23, 0.11)
-	var palm_leaf := StandardMaterial3D.new()
-	palm_leaf.albedo_color = Color(0.08, 0.32, 0.16)
-	for i in range(21):
-		var z := -78.0 + float(i) * 19.0
-		var trunk := MeshInstance3D.new()
-		var trunk_mesh := CylinderMesh.new()
-		trunk_mesh.top_radius = 0.13
-		trunk_mesh.bottom_radius = 0.22
-		trunk_mesh.height = 5.0
-		trunk.mesh = trunk_mesh
-		trunk.material_override = palm_trunk
-		trunk.position = Vector3(55.0 + float(i % 2) * 5.0, 2.5, z)
-		_world_root.add_child(trunk)
-		for frond in range(5):
-			var leaf := MeshInstance3D.new()
-			var leaf_mesh := BoxMesh.new()
-			leaf_mesh.size = Vector3(0.18, 0.08, 2.7)
-			leaf.mesh = leaf_mesh
-			leaf.material_override = palm_leaf
-			leaf.position = Vector3(trunk.position.x, 5.0, z)
-			leaf.rotation.y = TAU * float(frond) / 5.0
-			leaf.rotation.x = -0.28
-			_world_root.add_child(leaf)
+	# Palm-lined coastal promenade using separate CC0 3D palm assets.
+	for i in range(18):
+		var palm := PALM_SCENE.instantiate() as Node3D
+		var z := -190.0 + float(i) * 22.0
+		palm.position = Vector3(55.0 + float(i % 2) * 5.0, 0.0, z)
+		palm.scale = Vector3.ONE * 4.2
+		palm.rotation.y = float(i % 5) * 0.8
+		_world_root.add_child(palm)
 
 func _build_intersection() -> void:
 	var asphalt := StandardMaterial3D.new()
