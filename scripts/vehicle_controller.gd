@@ -188,6 +188,7 @@ func set_menu_camera(enabled: bool) -> void:
 	if not is_instance_valid(_camera_pivot):
 		return
 	var camera := _camera_pivot.get_child(0) as Camera3D
+	camera.current = not enabled
 	if enabled:
 		camera.position = Vector3(0, 3.8, 8.5)
 		camera.rotation_degrees.x = -18
