@@ -233,6 +233,21 @@ func _return_to_menu() -> void:
 		if node is VisualInstance3D:
 			node.visible = true
 
+func _terrain_height(x: float, z: float) -> float:
+	# Keep every drivable asphalt corridor level while the surrounding land rolls gently.
+	if absf(x) < 9.0:
+		return 0.0
+	for road_z in [-138.0, -48.0, 58.0, 148.0]:
+		if absf(z - road_z) < 6.5:
+			return 0.0
+	if x > 48.0 and x < 178.0:
+		return 0.0
+	var broad := sin(x * 0.021 + z * 0.008) * 1.25
+	var rolling := cos(z * 0.026 - x * 0.017) * 0.9
+	var ridge_factor := clampf((absf(x) - 70.0) / 170.0, 0.0, 1.0)
+	var ridge := ridge_factor * (sin(z * 0.018) * 3.0 + 2.0)
+	return broad + rolling + ridge
+
 func _build_test_world() -> void:
 	_world_root = Node3D.new()
 	_world_root.name = "PlayableWorld"
@@ -241,20 +256,39 @@ func _build_test_world() -> void:
 	var ground := StaticBody3D.new()
 	ground.name = "Ground"
 	_world_root.add_child(ground)
-	var ground_mesh := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(480, 480)
-	ground_mesh.mesh = plane
+	var terrain_surface := SurfaceTool.new()
+	terrain_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var terrain_resolution := 80
+	var terrain_step := 480.0 / float(terrain_resolution)
+	for z_index in range(terrain_resolution):
+		for x_index in range(terrain_resolution):
+			var x0 := -240.0 + float(x_index) * terrain_step
+			var x1 := x0 + terrain_step
+			var z0 := -240.0 + float(z_index) * terrain_step
+			var z1 := z0 + terrain_step
+			var p00 := Vector3(x0, _terrain_height(x0, z0), z0)
+			var p10 := Vector3(x1, _terrain_height(x1, z0), z0)
+			var p01 := Vector3(x0, _terrain_height(x0, z1), z1)
+			var p11 := Vector3(x1, _terrain_height(x1, z1), z1)
+			terrain_surface.add_vertex(p00)
+			terrain_surface.add_vertex(p01)
+			terrain_surface.add_vertex(p10)
+			terrain_surface.add_vertex(p10)
+			terrain_surface.add_vertex(p01)
+			terrain_surface.add_vertex(p11)
+	terrain_surface.generate_normals()
+	var terrain_mesh := terrain_surface.commit()
 	var grass := StandardMaterial3D.new()
 	grass.albedo_color = Color(0.105, 0.19, 0.12)
 	grass.roughness = 1.0
+	var ground_mesh := MeshInstance3D.new()
+	ground_mesh.mesh = terrain_mesh
 	ground_mesh.material_override = grass
 	ground.add_child(ground_mesh)
 	var floor_shape := CollisionShape3D.new()
-	var floor_box := BoxShape3D.new()
-	floor_box.size = Vector3(480, 1, 480)
-	floor_shape.shape = floor_box
-	floor_shape.position.y = -0.5
+	var terrain_collision := ConcavePolygonShape3D.new()
+	terrain_collision.data = terrain_mesh.get_faces()
+	floor_shape.shape = terrain_collision
 	ground.add_child(floor_shape)
 	_build_road()
 	_build_road_network()
@@ -373,7 +407,7 @@ func _build_trees() -> void:
 		var x := (-112.0 - float(i % 4) * 8.0) if side < 0.0 else (24.0 + float(i % 4) * 5.5)
 		var z := -205.0 + row * 9.8
 		var tree := TREE_SCENES[i % TREE_SCENES.size()].instantiate() as Node3D
-		tree.position = Vector3(x, 0.0, z)
+		tree.position = Vector3(x, _terrain_height(x, z), z)
 		var scale_value := 3.25 + float(i % 3) * 0.45
 		tree.scale = Vector3.ONE * scale_value
 		tree.rotation.y = float(i % 7) * 0.73
@@ -394,7 +428,9 @@ func _build_city_edge() -> void:
 		var building := BUILDING_SCENES[i % BUILDING_SCENES.size()].instantiate() as Node3D
 		var row := float(i / 3)
 		var column := float(i % 3)
-		building.position = Vector3(-34.0 - column * 22.0, 0.0, -170.0 + row * 85.0)
+		var building_x := -34.0 - column * 22.0
+		var building_z := -170.0 + row * 85.0
+		building.position = Vector3(building_x, _terrain_height(building_x, building_z), building_z)
 		building.scale = Vector3.ONE * (9.5 + float(i % 3) * 0.6)
 		building.rotation.y = float((i * 3) % 4) * PI * 0.5
 		var building_body := StaticBody3D.new()
@@ -548,7 +584,8 @@ func _build_coast_and_hills() -> void:
 	for i in range(18):
 		var palm := PALM_SCENE.instantiate() as Node3D
 		var z := -190.0 + float(i) * 22.0
-		palm.position = Vector3(55.0 + float(i % 2) * 5.0, 0.0, z)
+		var palm_x := 55.0 + float(i % 2) * 5.0
+		palm.position = Vector3(palm_x, _terrain_height(palm_x, z), z)
 		palm.scale = Vector3.ONE * 4.2
 		palm.rotation.y = float(i % 5) * 0.8
 		_world_root.add_child(palm)
