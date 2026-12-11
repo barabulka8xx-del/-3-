@@ -17,7 +17,7 @@ var _steer_angle := 0.0
 var _camera_mode := 0
 
 func _ready() -> void:
-	call_deferred("_initialize_vehicle")
+	get_tree().create_timer(0.1).timeout.connect(_initialize_vehicle, CONNECT_ONE_SHOT)
 
 func _initialize_vehicle() -> void:
 	_build_car_model()
