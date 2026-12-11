@@ -283,11 +283,20 @@ func _build_test_world() -> void:
 	ground_mesh.mesh = terrain_mesh
 	ground_mesh.material_override = grass
 	ground.add_child(ground_mesh)
+	var terrain_heights := PackedFloat32Array()
+	for z_index in range(terrain_resolution + 1):
+		for x_index in range(terrain_resolution + 1):
+			var sample_x := -240.0 + float(x_index) * terrain_step
+			var sample_z := -240.0 + float(z_index) * terrain_step
+			terrain_heights.append(_terrain_height(sample_x, sample_z))
 	var floor_shape := CollisionShape3D.new()
 	floor_shape.name = "TerrainCollision"
-	var terrain_collision := ConcavePolygonShape3D.new()
-	terrain_collision.data = terrain_mesh.get_faces()
+	var terrain_collision := HeightMapShape3D.new()
+	terrain_collision.map_width = terrain_resolution + 1
+	terrain_collision.map_depth = terrain_resolution + 1
+	terrain_collision.map_data = terrain_heights
 	floor_shape.shape = terrain_collision
+	floor_shape.scale = Vector3(terrain_step, 1.0, terrain_step)
 	ground.add_child(floor_shape)
 	_world_root.add_child(ground)
 	_build_road()
