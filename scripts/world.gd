@@ -165,9 +165,9 @@ func _start_game() -> void:
 		_world_built = true
 		if is_instance_valid(_podium):
 			_podium.visible = false
-		if is_instance_valid(_menu_camera):
-			_menu_camera.current = false
 	_is_playing = true
+	if is_instance_valid(_menu_camera):
+		_menu_camera.current = false
 	_world_root.visible = true
 	for node in get_tree().get_nodes_in_group("redx_showroom"):
 		if node is VisualInstance3D:
@@ -219,6 +219,10 @@ func _return_to_menu() -> void:
 			node.visible = true
 
 func _build_test_world() -> void:
+	_world_root = Node3D.new()
+	_world_root.name = "PlayableWorld"
+	_world_root.visible = false
+	add_child(_world_root)
 	var ground := StaticBody3D.new()
 	ground.name = "Ground"
 	_world_root.add_child(ground)
