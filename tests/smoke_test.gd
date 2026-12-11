@@ -52,7 +52,14 @@ func _run_smoke_test() -> void:
 	if world.get_node_or_null("Ground") == null or world.get_child_count() < 100:
 		_fail("World geometry was not generated")
 		return
+	var ground_node := world.get_node_or_null("Ground")
+	if ground_node:
+		for child in ground_node.get_children():
+			print("REDX DEBUG GROUND CHILD: ", child.name, " / ", child.get_class())
 	var terrain_collision := world.get_node_or_null("Ground/CollisionShape3D") as CollisionShape3D
+	print("REDX DEBUG TERRAIN COLLISION NODE: ", terrain_collision)
+	if terrain_collision:
+		print("REDX DEBUG TERRAIN SHAPE: ", terrain_collision.shape)
 	if terrain_collision == null or not (terrain_collision.shape is ConcavePolygonShape3D):
 		_fail("Rolling terrain collision mesh was not generated")
 		return
