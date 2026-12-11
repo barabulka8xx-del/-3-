@@ -42,6 +42,8 @@ jobs:
           printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > "$HOME/.config/godot/editor_settings-4.tres"
       - name: Import project
         run: godot --headless --editor --path . --quit
+      - name: Runtime smoke test (cars, showroom and world)
+        run: godot --headless --path . --script res://tests/smoke_test.gd
       - name: Export debug APK
         run: |
           mkdir -p build
