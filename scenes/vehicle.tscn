@@ -13,5 +13,5 @@ continuous_cd = true
 script = ExtResource("1_controller")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-position = Vector3(0, 0.55, 0)
+position = Vector3(0, 0.35, 0)
 shape = SubResource("BoxShape_car")
