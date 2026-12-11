@@ -224,7 +224,7 @@ func show_pause() -> void:
 	_button(root, "НАСТРОЙКИ", Rect2(72, 390, 576, 66), func(): show_settings_from_pause())
 	_button(root, "СМЕНИТЬ ВРЕМЯ СУТОК", Rect2(72, 474, 576, 66), func(): day_requested.emit())
 	_button(root, "СМЕНИТЬ КАМЕРУ", Rect2(72, 558, 576, 66), func(): camera_requested.emit())
-	_button(root, "СМЕНИТЬ МАШИНУ", Rect2(72, 642, 576, 66), func(): _change_car(1); show_pause())
+	_button(root, "СМЕНИТЬ МАШИНУ", Rect2(72, 642, 576, 66), _change_car_from_pause)
 	_button(root, "ПЕРЕЗАПУСК", Rect2(72, 726, 276, 66), _restart_pressed)
 	_button(root, "В ГЛАВНОЕ МЕНЮ", Rect2(372, 726, 276, 66), _menu_pressed)
 
@@ -289,3 +289,7 @@ func _apply_settings() -> void:
 	var scales := [0.62, 0.75, 0.88, 1.0]
 	get_viewport().scaling_3d_scale = scales[setting_quality]
 
+
+func _change_car_from_pause() -> void:
+	_change_car(1)
+	show_pause()
