@@ -370,7 +370,7 @@ func _build_trees() -> void:
 	for i in range(84):
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var row := float(i / 2)
-		var x := side * (27.0 + float(i % 4) * 5.5)
+		var x := (-112.0 - float(i % 4) * 8.0) if side < 0.0 else (24.0 + float(i % 4) * 5.5)
 		var z := -205.0 + row * 9.8
 		var tree := TREE_SCENES[i % TREE_SCENES.size()].instantiate() as Node3D
 		tree.position = Vector3(x, 0.0, z)
@@ -381,11 +381,11 @@ func _build_trees() -> void:
 
 func _build_city_edge() -> void:
 	# A small suburban district built from six different detailed 3D buildings.
-	for i in range(18):
+	for i in range(15):
 		var building := BUILDING_SCENES[i % BUILDING_SCENES.size()].instantiate() as Node3D
 		var row := float(i / 3)
 		var column := float(i % 3)
-		building.position = Vector3(-34.0 - column * 22.0, 0.0, -165.0 + row * 58.0)
+		building.position = Vector3(-34.0 - column * 22.0, 0.0, -170.0 + row * 85.0)
 		building.scale = Vector3.ONE * (9.5 + float(i % 3) * 0.6)
 		building.rotation.y = float((i * 3) % 4) * PI * 0.5
 		_world_root.add_child(building)
