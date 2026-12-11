@@ -1,0 +1,12 @@
+RedX environment assets
+
+The tree and suburban building GLB files in this directory are from Kenney:
+- Nature Kit: https://kenney.nl/assets/nature-kit
+- City Kit (Suburban): https://kenney.nl/assets/city-kit-suburban
+
+Creator: Kenney (kenney.nl)
+License: Creative Commons CC0 1.0 Universal
+License text: https://creativecommons.org/publicdomain/zero/1.0/
+
+The assets may be used and modified in personal and commercial projects.
+Attribution is not required; credit is included here as a courtesy.
