@@ -11,17 +11,17 @@ func _ready() -> void:
 	_controls = Node.new()
 	_controls.set_script(load("res://scripts/mobile_controls.gd"))
 	add_child(_controls)
-	_controls.car_change_requested.connect(_change_car)
+	_controls.connect("car_change_requested", Callable(self, "_change_car"))
 	_spawn_car()
 
 func _process(_delta: float) -> void:
 	if is_instance_valid(_car) and is_instance_valid(_controls):
-		_controls.update_vehicle(_car)
+		_controls.call("update_vehicle", _car)
 
 func _change_car(direction: int) -> void:
 	_car_index = posmod(_car_index + direction, CAR_NAMES.size())
 	_spawn_car()
-	_controls.set_car_name(_car_index)
+	_controls.call("set_car_name", _car_index)
 
 func _spawn_car() -> void:
 	var spawn_position := Vector3(0, 0.85, 0)
@@ -29,7 +29,7 @@ func _spawn_car() -> void:
 		spawn_position = _car.global_position + Vector3(0, 0.1, 0)
 		_car.queue_free()
 	_car = CAR_SCENE.instantiate()
-	_car.car_index = _car_index
+	_car.set("car_index", _car_index)
 	add_child(_car)
 	_car.global_position = spawn_position
 	_controls.set_car_name(_car_index)
