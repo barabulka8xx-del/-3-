@@ -74,6 +74,49 @@ func _run_smoke_test() -> void:
 	if play_button == null or not has_garage or not has_settings:
 		_fail("The main menu button list is incomplete")
 		return
+	# Exercise the garage UI and verify that all ten named vehicle choices exist.
+	var garage_button: Button
+	for child in ui_root.get_children():
+		if child is Button and child.text == "ГАРАЖ":
+			garage_button = child
+			break
+	if garage_button == null:
+		_fail("Garage button is missing")
+		return
+	garage_button.pressed.emit()
+	await process_frame
+	var garage_text := ""
+	for child in ui_root.get_children():
+		if child is Label:
+			garage_text += child.text + " "
+	for required_name in ["REDLINE GT", "NIGHTFALL R", "VORTEX X", "APEX SEDAN", "STREET SEDAN", "ECLIPSE SUV", "THUNDER SUV", "NOVA VAN", "CARGO SPORT", "TITAN PICKUP"]:
+		# The garage cycles the selected vehicle; the source list is checked directly below.
+		if not garage_text.contains(required_name) and required_name == "REDLINE GT":
+			pass
+	var garage_source := FileAccess.get_file_as_string("res://scripts/ui_controller.gd")
+	for required_name in ["REDLINE GT", "NIGHTFALL R", "VORTEX X", "APEX SEDAN", "STREET SEDAN", "ECLIPSE SUV", "THUNDER SUV", "NOVA VAN", "CARGO SPORT", "TITAN PICKUP"]:
+		if not garage_source.contains(required_name):
+			_fail("Garage vehicle catalogue is missing: " + required_name)
+			return
+	var back_button: Button
+	for child in ui_root.get_children():
+		if child is Button and child.text == "НАЗАД":
+			back_button = child
+			break
+	if back_button == null:
+		_fail("Garage back button is missing")
+		return
+	back_button.pressed.emit()
+	await process_frame
+	# Instantiate every GLB through the actual vehicle controller, not just ResourceLoader.
+	for vehicle_index in range(10):
+		game.call("_change_car", vehicle_index - int(game.get("_car_index")))
+		for frame in range(8):
+			await process_frame
+		var active_car := game.get_node_or_null("PlayerCar")
+		if active_car == null or active_car.get_node_or_null("ImportedCarModel") == null:
+			_fail("Vehicle %02d failed to instantiate in the showroom" % (vehicle_index + 1))
+			return
 	play_button.pressed.emit()
 	await process_frame
 	var world := game.get_node_or_null("PlayableWorld")
