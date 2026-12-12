@@ -52,10 +52,12 @@ func _run() -> void:
 		if world.get_node_or_null(node_name) == null:
 			_fail("Batched world component missing: " + node_name)
 			return
-	if world.get_node("ForestTrunks").multimesh.instance_count < 100:
+	var forest := world.get_node("ForestTrunks") as MultiMeshInstance3D
+	if forest == null or forest.multimesh.instance_count < 100:
 		_fail("Forest MultiMesh population is too low")
 		return
-	if world.get_node("CityBuildings").multimesh.instance_count < 40:
+	var city := world.get_node("CityBuildings") as MultiMeshInstance3D
+	if city == null or city.multimesh.instance_count < 40:
 		_fail("City MultiMesh population is too low")
 		return
 	ui.call("show_garage")
