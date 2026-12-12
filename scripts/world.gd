@@ -418,7 +418,6 @@ func _build_lighting_environment() -> void:
 	_environment.environment.ssr_fade_in = 0.12
 	_environment.environment.ssr_fade_out = 2.0
 	_environment.environment.ssr_depth_tolerance = 0.2
-	_environment.environment.ssr_roughness = true
 	_environment.environment.sdfgi_enabled = true
 	_environment.environment.sdfgi_use_occlusion = true
 	_environment.environment.sdfgi_bounce_feedback = 0.72
