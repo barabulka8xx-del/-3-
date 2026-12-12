@@ -18,6 +18,8 @@ var _wheel_base_positions: Array[Vector3] = []
 var _wheel_spin := 0.0
 var _steer_angle := 0.0
 var _camera_mode := 0
+var _camera_drag_active := false
+var _camera_touch_index := -1
 
 func _ready() -> void:
 	get_tree().create_timer(0.1).timeout.connect(_initialize_vehicle, CONNECT_ONE_SHOT)
@@ -149,6 +151,7 @@ func _build_car_model() -> void:
 	# Kenney glTF cars face +Z; the driving controller uses -Z as forward.
 	model.rotation.y = PI
 	add_child(model)
+	_enhance_car_paint(model)
 	_collect_wheels(model)
 	_build_suspension_rays()
 
@@ -194,11 +197,32 @@ func _collect_wheels(node: Node) -> void:
 			_wheel_nodes.append(child as Node3D)
 		_collect_wheels(child)
 
+func _enhance_car_paint(node: Node) -> void:
+	# Preserve each vehicle's original body color while adding metallic flake and clear coat.
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		var node_name := String(node.name).to_lower()
+		var is_wheel_or_glass := node_name.contains("wheel") or node_name.contains("tire") or node_name.contains("glass") or node_name.contains("window") or node_name.contains("light")
+		if not is_wheel_or_glass and mesh_instance.mesh:
+			for surface_index in range(mesh_instance.mesh.get_surface_count()):
+				var source_material := mesh_instance.get_active_material(surface_index)
+				if source_material is StandardMaterial3D:
+					var paint := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+					paint.metallic = maxf(paint.metallic, 0.62)
+					paint.roughness = minf(paint.roughness, 0.28)
+					paint.clearcoat_enabled = true
+					paint.clearcoat = 0.85
+					paint.clearcoat_roughness = 0.18
+					mesh_instance.set_surface_override_material(surface_index, paint)
+	for child in node.get_children():
+		_enhance_car_paint(child)
+
 func set_menu_camera(enabled: bool) -> void:
 	if not is_instance_valid(_camera_pivot):
 		return
 	var camera := _camera_pivot.get_child(0) as Camera3D
 	camera.current = not enabled
+	_camera_pivot.rotation = Vector3.ZERO
 	if enabled:
 		camera.position = Vector3(0, 3.8, 8.5)
 		camera.rotation_degrees.x = -18
@@ -213,6 +237,7 @@ func toggle_camera() -> void:
 		return
 	_camera_mode = 1 - _camera_mode
 	var camera := _camera_pivot.get_child(0) as Camera3D
+	_camera_pivot.rotation = Vector3.ZERO
 	if _camera_mode == 0:
 		camera.position = Vector3(0, 2.6, 7.2)
 		camera.rotation_degrees.x = -12
@@ -221,6 +246,33 @@ func toggle_camera() -> void:
 		camera.position = Vector3(0, 5.4, 10.5)
 		camera.rotation_degrees.x = -23
 		camera.fov = 82.0
+
+func _input(event: InputEvent) -> void:
+	if menu_mode or not is_instance_valid(_camera_pivot):
+		return
+	# Reserve HUD edges for driving buttons; drag in the central view to orbit 360 degrees.
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			_camera_drag_active = touch.position.x > 260.0 and touch.position.x < 1010.0 and touch.position.y > 145.0 and touch.position.y < 545.0
+			_camera_touch_index = touch.index if _camera_drag_active else -1
+		elif touch.index == _camera_touch_index:
+			_camera_drag_active = false
+			_camera_touch_index = -1
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if _camera_drag_active and drag.index == _camera_touch_index:
+			_orbit_camera(drag.relative)
+	elif event is InputEventMouseButton:
+		var mouse_button := event as InputEventMouseButton
+		if mouse_button.button_index == MOUSE_BUTTON_LEFT:
+			_camera_drag_active = mouse_button.pressed and mouse_button.position.x > 260.0 and mouse_button.position.x < 1010.0 and mouse_button.position.y > 145.0 and mouse_button.position.y < 545.0
+	elif event is InputEventMouseMotion and _camera_drag_active:
+		_orbit_camera((event as InputEventMouseMotion).relative)
+
+func _orbit_camera(relative_motion: Vector2) -> void:
+	_camera_pivot.rotation.y -= relative_motion.x * 0.006
+	_camera_pivot.rotation.x = clampf(_camera_pivot.rotation.x - relative_motion.y * 0.0045, -0.78, 0.34)
 
 func _build_camera() -> void:
 	_camera_pivot = Node3D.new()
