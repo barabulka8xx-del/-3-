@@ -90,8 +90,7 @@ func _run_smoke_test() -> void:
 	# Instantiate every GLB through the actual vehicle controller, not just ResourceLoader.
 	for vehicle_index in range(10):
 		game.call("_change_car", vehicle_index - int(game.get("_car_index")))
-		for frame in range(8):
-			await process_frame
+		await create_timer(0.25).timeout
 		var active_car := game.get_node_or_null("PlayerCar")
 		if active_car == null or active_car.get_node_or_null("ImportedCarModel") == null:
 			_fail("Vehicle %02d failed to instantiate" % (vehicle_index + 1))
