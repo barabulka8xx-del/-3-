@@ -1,34 +1,31 @@
-# RedX: Open World
+# RedX: Open World — Mobile Rebuild
 
-Бесплатная 3D-игра о свободной езде по большому миру. Проект создаётся на Godot 4 с приоритетом Android и производительности на телефонах.
+RedX is a free open-world driving prototype for Android, built with Godot 4.3 using the mobile renderer for Android.
 
-## Уже добавлено в проект
+## Rebuild goals
 
-- Десять отдельных импортированных моделей транспорта в формате GLB: спортивный хэтчбек, две гоночные машины, два седана, два SUV, фургон, развозной автомобиль и грузовик.
-- Отдельная 3D-сцена автосалона: вращающийся автомобиль на подиуме, освещение и камера.
-- Игровая локация с землёй и коллизией, протяжённой главной дорогой, соединёнными улицами, пригородными зданиями, лесными деревьями, пальмовой набережной, холмами и горными силуэтами.
-- Машина на физике RigidBody3D, переключение камеры, смена времени суток.
-- Ясная погода, дождь и туман.
-- Сенсорные кнопки газа, тормоза и поворота для Android.
-- Горизонтальная ориентация и фирменная иконка RedX.
-- Автоматическая Android-сборка и runtime smoke test, который проверяет загрузку десяти GLB-моделей, появление автомобиля и создание игровой локации.
+- Direct start in the driving world, without a separate main menu.
+- Large 10 × 10 km terrain with a connected road grid, coastal beach/ocean, city blocks, forests, street furniture and distant clouds.
+- Ten separate CC0 vehicle models with class-based driving tuning.
+- Touch steering, accelerator, brake, camera orbit and camera modes.
+- Garage overlay, pause, graphics/FPS settings, weather and time-of-day controls.
+- Mobile-first rendering: batched road geometry and MultiMesh vegetation/buildings instead of thousands of individual scene nodes.
 
-## Управление
+## Android build
 
-На телефоне: экранные кнопки газа, тормоза и поворота.
-На клавиатуре: W — газ, S — тормоз, A/D — поворот.
+GitHub Actions builds a debug APK on every push to `redx/**` and on pull requests to `main`. Download the `RedX-Android-APK` artifact from the successful run.
 
-## Android APK
+## Performance note
 
-При push в ветку main GitHub Actions собирает отладочный APK.
-Открой Actions → последний запуск → Artifacts → RedX-Android-APK.
+The world uses a single terrain mesh and heightmap collider, merged road surfaces, and MultiMesh batches for repeated props. This reduces scene-node overhead substantially. It does not prove a target frame rate on a physical phone: the APK still needs to be measured on the Samsung A34.
 
-APK подписывается отладочным ключом и предназначен для тестирования, не для публикации в Google Play.
+## Controls
 
-## Лицензии моделей
+- Touch: left/right, brake and gas.
+- Drag in the open screen area: orbit the chase camera.
+- HUD: garage, camera, weather, time and pause.
+- Keyboard: W/S/A/D.
 
-Модели автомобилей взяты из Kenney Car Kit, а деревья и здания — из Kenney Nature Kit и City Kit (Suburban). Все эти наборы распространяются по CC0 1.0. Сведения и ссылки на лицензии находятся в assets/cars/ASSET_LICENSE.txt и assets/environment/ASSET_LICENSE.txt.
+## Assets
 
-## Честный статус
-
-Это всё ещё ранняя версия: карта пока не бесшовный мир масштаба Forza Horizon, а автомобили используют упрощённую физику RigidBody3D, не полноценную симуляцию подвески. APK проходит автоматический smoke test на загрузку сцен и моделей, но запуск и управление на реальном Samsung A34 ещё не проверены.
+Vehicle, tree and building assets already in this repository are retained. Their CC0 notices remain in `assets/cars/ASSET_LICENSE.txt` and `assets/environment/ASSET_LICENSE.txt`.

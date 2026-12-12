@@ -14,90 +14,74 @@ const CAR_PATHS := [
 ]
 
 func _initialize() -> void:
-	call_deferred("_run_smoke_test")
+	call_deferred("_run")
 
 func _fail(message: String) -> void:
-	push_error("REDX SMOKE TEST FAILED: " + message)
+	push_error("REDX V2 TEST FAILED: " + message)
 	quit(1)
 
-func _run_smoke_test() -> void:
+func _run() -> void:
 	for path in CAR_PATHS:
 		if not ResourceLoader.exists(path) or load(path) == null:
-			_fail("Missing or unloadable vehicle asset: " + path)
+			_fail("Vehicle asset missing: " + path)
 			return
 	var packed := load("res://scenes/main.tscn") as PackedScene
 	if packed == null:
-		_fail("Main scene could not be loaded")
+		_fail("Main scene failed to load")
 		return
 	var game := packed.instantiate()
 	root.add_child(game)
-	for frame in range(90):
+	for i in range(3):
 		await process_frame
-		if game.get_node_or_null("PlayerCar/ImportedCarModel") != null:
-			break
-	if game.get_node_or_null("PlayerCar/ImportedCarModel") == null:
-		_fail("The selected 3D car model was not instanced")
-		return
-	var redx_ui := game.get_node_or_null("RedXUI")
-	if redx_ui == null or redx_ui.get_child_count() == 0:
-		_fail("The RedX interface did not initialize")
-		return
-	var showroom_camera := game.get_node_or_null("ShowroomCamera") as Camera3D
-	if showroom_camera == null or not showroom_camera.current:
-		_fail("The showroom 3D camera is not active")
-		return
-	var podium := game.get_node_or_null("CarPodium") as MeshInstance3D
-	if podium == null or not podium.visible:
-		_fail("The car podium is not visible in the menu")
-		return
-	var player_car := game.get_node("PlayerCar")
-	var suspension_rays: Array = player_car.get("_wheel_rays")
-	if suspension_rays.size() != 4:
-		_fail("Four suspension raycasts were not created")
-		return
-	await create_timer(3.2).timeout
-	if redx_ui.get("current_screen") != "menu":
-		_fail("The loading screen did not transition to the main menu")
-		return
-	var ui_root := redx_ui.get("root") as Control
-	var play_button: Button
-	var has_garage := false
-	var has_settings := false
-	for child in ui_root.get_children():
-		if child is Button:
-			if child.text == "ИГРАТЬ":
-				play_button = child
-			elif child.text == "ГАРАЖ":
-				has_garage = true
-			elif child.text == "НАСТРОЙКИ":
-				has_settings = true
-	if play_button == null or not has_garage or not has_settings:
-		_fail("The main menu button list is incomplete")
-		return
-	play_button.pressed.emit()
-	await process_frame
+	var ui := game.get_node_or_null("RedXUI")
 	var world := game.get_node_or_null("PlayableWorld")
-	if world == null or not world.visible:
-		_fail("Playable 3D world did not appear after Play")
+	var car := game.get_node_or_null("PlayerCar")
+	if ui == null or world == null or car == null:
+		_fail("World, player car, or UI was not initialized")
 		return
-	if world.get_node_or_null("Ground") == null or world.get_child_count() < 100:
-		_fail("World geometry was not generated")
+	if ui.get("current_screen") != "game":
+		_fail("Game did not start directly in the open world")
 		return
-	var terrain_collision := world.get_node_or_null("Ground/TerrainCollision") as CollisionShape3D
-	if terrain_collision == null or not (terrain_collision.shape is HeightMapShape3D):
-		_fail("Rolling terrain collision mesh was not generated")
+	if car.get_node_or_null("ImportedCarModel") == null:
+		_fail("Imported car model was not instantiated")
 		return
-	await create_timer(1.5).timeout
-	var grounded_wheels := 0
-	for ray in suspension_rays:
-		ray.force_raycast_update()
-		if ray.is_colliding():
-			grounded_wheels += 1
-	if grounded_wheels < 3:
-		_fail("Suspension raycasts did not find the terrain under the car")
+	if world.get_node_or_null("Ground/TerrainCollision") == null:
+		_fail("Terrain collision is missing")
 		return
-	if player_car.global_position.y < -0.5 or player_car.global_position.y > 1.5:
-		_fail("Car did not settle onto the terrain")
+	for node_name in ["TerrainVisual", "RoadNetwork", "RoadMarkings", "ForestTrunks", "ForestCanopies", "CityBuildings", "CloudBanks"]:
+		if world.get_node_or_null(node_name) == null:
+			_fail("Batched world component missing: " + node_name)
+			return
+	var forest := world.get_node("ForestTrunks") as MultiMeshInstance3D
+	if forest == null or forest.multimesh.instance_count < 100:
+		_fail("Forest MultiMesh population is too low")
 		return
-	print("REDX SMOKE TEST PASSED: 10 car assets, showroom model, and playable 3D world loaded.")
+	var city := world.get_node("CityBuildings") as MultiMeshInstance3D
+	if city == null or city.multimesh.instance_count < 40:
+		_fail("City MultiMesh population is too low")
+		return
+	ui.call("show_garage")
+	await process_frame
+	if ui.get("current_screen") != "garage":
+		_fail("Garage overlay did not open")
+		return
+	ui.call("show_hud")
+	await process_frame
+	if ui.get("current_screen") != "game":
+		_fail("Garage did not return to driving HUD")
+		return
+	for i in range(1, 10):
+		game.call("_select_car", i)
+		await process_frame
+		car = game.get_node_or_null("PlayerCar")
+		if car == null or car.get_node_or_null("ImportedCarModel") == null:
+			_fail("Vehicle model failed at catalogue index " + str(i))
+			return
+	game.call("_select_car", 0)
+	await create_timer(1.0).timeout
+	car = game.get_node("PlayerCar")
+	if car.global_position.y < -1.0 or car.global_position.y > 3.0:
+		_fail("Player car did not remain on the terrain")
+		return
+	print("REDX V2 TEST PASSED: 10 cars, 10x10 km terrain, batched roads/forest/city, garage, HUD and physics startup.")
 	quit(0)

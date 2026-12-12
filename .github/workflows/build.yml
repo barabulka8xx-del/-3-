@@ -2,8 +2,14 @@ name: RedX builds
 
 on:
   push:
+    branches: [main, 'redx/**']
+  pull_request:
     branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: redx-android-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
