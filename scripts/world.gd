@@ -293,14 +293,16 @@ func _add_road_segment(a: Vector3, b: Vector3, width: float, material: Material)
 
 func _terrain_height(x: float, z: float) -> float:
 	# Explicit shoreline: beach is level, sea floor drops below the water plane.
-	if x >= 232.0 and x <= 333.0:
+	if x >= 3900.0 and x <= 4400.0:
 		return -0.08
-	if x > 333.0:
+	if x > 4400.0:
 		return -8.0
 	# Keep all designed road corridors level and continuous.
 	var road_flat := absf(x) < 10.0
-	for road_z in [-220.0, -80.0, 80.0, 220.0]:
-		road_flat = road_flat or absf(z - road_z) < 9.0
+	for road_x in [-3000.0, -1000.0, 1000.0, 3000.0]:
+		road_flat = road_flat or absf(x - road_x) < 13.0
+	for road_z in [-3000.0, -1000.0, 1000.0, 3000.0, -220.0, -80.0, 80.0, 220.0]:
+		road_flat = road_flat or absf(z - road_z) < 13.0
 	if road_flat:
 		return 0.0
 	var hills := sin(x * 0.010 + z * 0.006) * 2.6 + cos(z * 0.014 - x * 0.008) * 1.8
@@ -335,7 +337,7 @@ func _inside_city_clearance(x: float, z: float, margin: float) -> bool:
 	return x > -222.0 - margin and x < -65.0 + margin and z > -205.0 - margin and z < 180.0 + margin
 
 func _valid_landmark_site(x: float, z: float, clearance: float) -> bool:
-	if absf(x) > 345.0 or absf(z) > 345.0:
+	if absf(x) > 4900.0 or absf(z) > 4900.0:
 		return false
 	if x > 220.0 or _near_road(x, z, clearance):
 		return false
@@ -351,8 +353,8 @@ func _build_test_world() -> void:
 	ground.name = "Ground"
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const RES := 120
-	const HALF := 360.0
+	const RES := 400
+	const HALF := 5000.0
 	var step := HALF * 2.0 / float(RES)
 	for zi in range(RES):
 		for xi in range(RES):
@@ -399,6 +401,9 @@ func _build_test_world() -> void:
 	_build_coast_and_hills()
 	_build_intersection()
 	_build_environment_detail()
+	_build_large_region_network()
+	_build_remote_forests()
+	_build_satellite_locations()
 	add_child(_world_root)
 
 func _build_road() -> void:
@@ -415,9 +420,9 @@ func _build_road() -> void:
 func _build_road_network() -> void:
 	var asphalt := _world_material(Color(0.052, 0.059, 0.067), 0.0, 0.95)
 	var marking := _world_material(Color(0.91, 0.88, 0.77))
-	for z in [-220.0, -80.0, 80.0, 220.0]:
-		_add_road_segment(Vector3(-330, 0.02, z), Vector3(330, 0.02, z), 11.0, asphalt)
-		for x in range(-320, 321, 18):
+	for z in [-3000.0, -1000.0, 1000.0, 3000.0, -220.0, -80.0, 80.0, 220.0]:
+		_add_road_segment(Vector3(-4900, 0.02, z), Vector3(3850, 0.02, z), 18.0 if absf(z) > 300.0 else 11.0, asphalt)
+		for x in range(-4880, 3850, 90):
 			_world_box(_world_root, Vector3(5.0, 0.035, 0.16), Vector3(float(x), 0.13, z), marking)
 	# Two diagonal scenic links make the map feel like a connected road network, not four dead-end strips.
 	var scenic := [
@@ -432,7 +437,7 @@ func _build_lamps() -> void:
 	var pole_mat := StandardMaterial3D.new()
 	pole_mat.albedo_color = Color(0.12, 0.14, 0.17)
 	pole_mat.metallic = 0.7
-	for z in range(-200, 201, 20):
+	for z in range(-3000, 3001, 100):
 		for side in [-1.0, 1.0]:
 			var pole := MeshInstance3D.new()
 			var pole_mesh := CylinderMesh.new()
@@ -614,25 +619,25 @@ func _build_coast_and_hills() -> void:
 	var water_mat := _world_material(Color(0.025, 0.22, 0.34), 0.25, 0.16)
 	var beach := MeshInstance3D.new()
 	var beach_mesh := PlaneMesh.new()
-	beach_mesh.size = Vector2(95, 700)
+	beach_mesh.size = Vector2(500, 10000)
 	beach.mesh = beach_mesh
 	beach.material_override = sand
-	beach.position = Vector3(285, -0.04, 0)
+	beach.position = Vector3(4150, -0.04, 0)
 	_world_root.add_child(beach)
 	var water := MeshInstance3D.new()
 	var water_mesh := PlaneMesh.new()
-	water_mesh.size = Vector2(150, 760)
+	water_mesh.size = Vector2(1200, 10400)
 	water.mesh = water_mesh
 	water.material_override = water_mat
-	water.position = Vector3(405, -0.28, 0)
+	water.position = Vector3(4900, -0.28, 0)
 	_world_root.add_child(water)
 	var promenade_mat := _world_material(Color(0.42, 0.36, 0.27))
-	_world_box(_world_root, Vector3(10, 0.24, 640), Vector3(235, 0.12, 0), promenade_mat)
+	_world_box(_world_root, Vector3(12, 0.24, 9600), Vector3(3885, 0.12, 0), promenade_mat)
 	var palm_trunk := _world_material(Color(0.36, 0.24, 0.13))
 	var palm_leaf := _world_material(Color(0.12, 0.30, 0.12))
-	for i in range(34):
-		var z := -325.0 + float(i) * 19.5
-		var x := 220.0 + float(i % 2) * 22.0
+	for i in range(100):
+		var z := -4900.0 + float(i) * 98.0
+		var x := 3780.0 + float(i % 2) * 35.0
 		var palm := Node3D.new()
 		palm.position = Vector3(x, _terrain_height(x, z), z)
 		_world_cylinder(palm, 0.18, 0.25, 7.0, Vector3(0, 3.5, 0), palm_trunk)
@@ -686,10 +691,10 @@ func _build_environment_detail() -> void:
 	var attempts := 0
 	while placed < grass_count and attempts < grass_count * 5:
 		attempts += 1
-		var x := rng.randf_range(-345.0, 345.0)
-		var z := rng.randf_range(-345.0, 345.0)
+		var x := rng.randf_range(-4900.0, 4900.0)
+		var z := rng.randf_range(-4900.0, 4900.0)
 		# Keep road corridors, the city core, and the sea clear.
-		if x > 220.0 or _near_road(x, z, 3.0) or _inside_city_clearance(x, z, 5.0):
+		if x > 3750.0 or _near_road(x, z, 3.0) or _inside_city_clearance(x, z, 5.0):
 			continue
 		var y := _terrain_height(x, z)
 		var blade := Transform3D()
@@ -717,7 +722,7 @@ func _build_environment_detail() -> void:
 	for i in range(95):
 		var x := rng.randf_range(-330.0, 330.0)
 		var z := rng.randf_range(-330.0, 330.0)
-		if x > 220.0 or _near_road(x, z, 2.5) or _inside_city_clearance(x, z, 5.0):
+		if x > 3750.0 or _near_road(x, z, 2.5) or _inside_city_clearance(x, z, 5.0):
 			x = -265.0 + rng.randf_range(-10.0, 10.0)
 			z = rng.randf_range(-330.0, 330.0)
 		var t := Transform3D()
@@ -728,9 +733,9 @@ func _build_environment_detail() -> void:
 
 	# Soft shoreline foam strips break up the perfectly straight beach/water boundary.
 	var foam_mat := _world_material(Color(0.72, 0.82, 0.82), 0.0, 0.42)
-	for i in range(44):
-		var z := -340.0 + float(i) * 15.7
-		var foam := _world_box(_world_root, Vector3(rng.randf_range(1.8, 5.5), 0.025, rng.randf_range(0.35, 0.9)), Vector3(333.0 + rng.randf_range(-1.5, 1.5), -0.12, z), foam_mat)
+	for i in range(240):
+		var z := -4900.0 + float(i) * 41.0
+		var foam := _world_box(_world_root, Vector3(rng.randf_range(8.0, 24.0), 0.025, rng.randf_range(0.8, 2.5)), Vector3(4400.0 + rng.randf_range(-8.0, 8.0), -0.12, z), foam_mat)
 		foam.rotation.y = rng.randf_range(-0.28, 0.28)
 
 	# Distant cloud banks give the horizon more depth while remaining inexpensive.
@@ -752,3 +757,73 @@ func _build_environment_detail() -> void:
 			puff_node.position = Vector3(float(puff - 1) * 7.0, float(puff % 2) * 1.5, float(puff % 3) * 3.0)
 			cloud.add_child(puff_node)
 		_world_root.add_child(cloud)
+
+
+# Expanded 10 x 10 km region layout: connected districts beyond the original starter area.
+func _build_large_region_network() -> void:
+	var asphalt := _world_material(Color(0.047, 0.055, 0.064), 0.0, 0.94)
+	var line := _world_material(Color(0.88, 0.82, 0.65))
+	# Four long east-west arterials and four north-south links form a traversable regional grid.
+	for z in [-3000.0, -1000.0, 1000.0, 3000.0]:
+		_add_road_segment(Vector3(-4900, 0.03, z), Vector3(3820, 0.03, z), 18.0, asphalt)
+		for x in range(-4800, 3800, 180):
+			_world_box(_world_root, Vector3(8.0, 0.035, 0.22), Vector3(float(x), 0.14, z), line)
+	for x in [-3000.0, -1000.0, 1000.0, 3000.0]:
+		_add_road_segment(Vector3(x, 0.03, -4900), Vector3(x, 0.03, 4900), 18.0, asphalt)
+		for z in range(-4800, 4800, 180):
+			_world_box(_world_root, Vector3(0.22, 0.035, 8.0), Vector3(x, 0.14, float(z)), line)
+	# Coastal scenic road follows the inside edge of the beach.
+	_add_road_segment(Vector3(3650, 0.03, -4900), Vector3(3650, 0.03, 4900), 15.0, asphalt)
+
+func _build_remote_forests() -> void:
+	var trunk := _world_material(Color(0.22, 0.13, 0.075))
+	var foliage := [_world_material(Color(0.06, 0.20, 0.10)), _world_material(Color(0.12, 0.28, 0.13)), _world_material(Color(0.18, 0.30, 0.13))]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77321
+	var regions := [Vector2(-3600, -3000), Vector2(-1800, 2500), Vector2(500, -3500), Vector2(2400, 2500)]
+	for region in regions:
+		var placed := 0
+		var attempts := 0
+		while placed < 230 and attempts < 1600:
+			attempts += 1
+			var x := region.x + rng.randf_range(-650.0, 650.0)
+			var z := region.y + rng.randf_range(-650.0, 650.0)
+			if x > 3500.0 or _near_road(x, z, 24.0) or _inside_city_clearance(x, z, 24.0):
+				continue
+			var tree := Node3D.new()
+			tree.add_to_group("map_trees")
+			tree.position = Vector3(x, _terrain_height(x, z), z)
+			tree.rotation.y = rng.randf_range(0.0, TAU)
+			tree.scale = Vector3.ONE * rng.randf_range(0.75, 1.5)
+			_world_cylinder(tree, 0.18, 0.26, 3.2, Vector3(0, 1.6, 0), trunk)
+			_world_sphere(tree, rng.randf_range(1.8, 2.8), Vector3(0, 3.8, 0), foliage[placed % foliage.size()])
+			_world_root.add_child(tree)
+			placed += 1
+
+func _build_satellite_locations() -> void:
+	var palettes := [_world_material(Color(0.28, 0.31, 0.33)), _world_material(Color(0.42, 0.34, 0.25)), _world_material(Color(0.18, 0.25, 0.30))]
+	var glass := _world_material(Color(0.07, 0.20, 0.27), 0.35, 0.25)
+	# Distinct remote destinations: mountain town, industrial port, lakeside village and desert service stop.
+	var districts := [
+		[Vector2(-3000, -3000), 18, "HIGHLAND"],
+		[Vector2(2500, -3000), 22, "INDUSTRIAL"],
+		[Vector2(-3000, 3000), 16, "LAKESIDE"],
+		[Vector2(2200, 3000), 14, "OUTPOST"]
+	]
+	for district in districts:
+		var center: Vector2 = district[0]
+		var count: int = district[1]
+		for i in range(count):
+			var row := float(i / 5)
+			var col := float(i % 5)
+			var x := center.x + (col - 2.0) * 54.0
+			var z := center.y + (row - 1.5) * 62.0
+			if _near_road(x, z, 12.0):
+				z += 34.0
+			var h := 8.0 + float((i * 7) % 7) * 4.0
+			var building := Node3D.new()
+			building.position = Vector3(x, _terrain_height(x, z), z)
+			_world_box(building, Vector3(30.0, h, 26.0), Vector3(0, h * 0.5, 0), palettes[i % palettes.size()])
+			for floor_i in range(1, int(h / 3.0)):
+				_world_box(building, Vector3(30.3, 0.12, 0.5), Vector3(0, float(floor_i) * 3.0, 13.15), glass)
+			_world_root.add_child(building)
