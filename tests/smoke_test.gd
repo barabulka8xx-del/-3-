@@ -96,8 +96,8 @@ func _run_smoke_test() -> void:
 		if active_car == null or active_car.get_node_or_null("ImportedCarModel") == null:
 			_fail("Vehicle %02d failed to instantiate" % (vehicle_index + 1))
 			return
-	var player_car := game.get_node("PlayerCar")
-	var suspension_rays: Array = player_car.get("_wheel_rays")
+	player_car = game.get_node("PlayerCar")
+	suspension_rays = player_car.get("_wheel_rays")
 	if suspension_rays.size() != 4:
 		_fail("Four suspension raycasts were not recreated for the selected car")
 		return
