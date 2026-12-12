@@ -21,7 +21,8 @@ func _ready() -> void:
 
 func _initialize_game() -> void:
 	randomize()
-	_car_index = randi_range(0, CAR_NAMES.size() - 1)
+	# Start with the dedicated sports coupe instead of a random van/truck/SUV.
+	_car_index = 1
 	_ui = Node.new()
 	_ui.name = "RedXUI"
 	_ui.set_script(load("res://scripts/ui_controller.gd"))
