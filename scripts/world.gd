@@ -478,7 +478,7 @@ func _build_trees() -> void:
 	var attempts := 0
 	while placed < 190 and attempts < 2400:
 		attempts += 1
-		var x := rng.randf_range(-340.0, -95.0)
+		var x := rng.randf_range(-270.0, -125.0)
 		var z := rng.randf_range(-338.0, 338.0)
 		# Trees are only accepted on land, outside every road, the city and the beach.
 		if not _valid_landmark_site(x, z, 7.0):
@@ -486,6 +486,7 @@ func _build_trees() -> void:
 		var y := _terrain_height(x, z)
 		placed += 1
 		var tree := Node3D.new()
+		tree.add_to_group("map_trees")
 		tree.position = Vector3(x, y, z)
 		tree.rotation.y = float(i) * 1.71
 		var scale_v := 0.82 + float(i % 5) * 0.13
@@ -558,6 +559,7 @@ func _build_mountains() -> void:
 		if not _valid_landmark_site(x, z, radius + 5.0):
 			continue
 		var mountain := Node3D.new()
+		mountain.add_to_group("map_mountains")
 		mountain.position = Vector3(x, _terrain_height(x, z), z)
 		mountain.rotation.y = float(i) * 0.47
 		_world_cone(mountain, radius, height, Vector3(0, height * 0.5, 0), rock_mats[i % rock_mats.size()], 7)
@@ -639,27 +641,7 @@ func _build_coast_and_hills() -> void:
 			branch.rotation.y = -angle
 			branch.rotation.x = -0.25
 		_world_root.add_child(palm)
-	var hill_mat := _world_material(Color(0.18, 0.30, 0.15), 0.0, 1.0)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77531
-	var placed := 0
-	var attempts := 0
-	while placed < 26 and attempts < 500:
-		attempts += 1
-		var x := rng.randf_range(-335.0, -105.0)
-		var z := rng.randf_range(-335.0, 335.0)
-		if not _valid_landmark_site(x, z, 24.0):
-			continue
-		var hill := MeshInstance3D.new()
-		placed += 1
-		var sphere := SphereMesh.new()
-		sphere.radius = 18.0 + float(i % 5) * 4.0
-		sphere.height = sphere.radius * 1.25
-		hill.mesh = sphere
-		hill.material_override = hill_mat
-		hill.scale = Vector3(1.7, 0.65, 1.2)
-		hill.position = Vector3(x, _terrain_height(x, z) - 2.0, z)
-		_world_root.add_child(hill)
+
 func _build_intersection() -> void:
 	var asphalt := StandardMaterial3D.new()
 	asphalt.albedo_color = Color(0.055, 0.062, 0.072)
