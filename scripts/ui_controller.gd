@@ -304,7 +304,7 @@ func show_pause() -> void:
 	_button("СМЕНИТЬ КАМЕРУ", _rect(48, 408, 390, 52), func(): camera_requested.emit())
 	_button("СМЕНИТЬ МАШИНУ", _rect(48, 472, 390, 52), _change_car_from_pause)
 	_button("ПЕРЕЗАПУСК", _rect(48, 536, 190, 52), _restart_pressed)
-	_button("В ГЛАВНОЕ МЕНЮ", _rect(248, 536, 190, 52), _menu_pressed)
+	_button("В МИР", _rect(248, 536, 190, 52), _menu_pressed)
 
 func show_settings_from_pause() -> void:
 	_settings_from_pause = true
