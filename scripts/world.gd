@@ -412,7 +412,6 @@ func _build_lighting_environment() -> void:
 	_environment.environment.sky = sky
 	_environment.environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	_environment.environment.ambient_light_energy = 0.72
-	_environment.environment.reflection_source = Environment.REFLECTION_SOURCE_SKY
 	# Forward+ screen-space reflections provide view-dependent road/body reflections.
 	_environment.environment.ssr_enabled = true
 	_environment.environment.ssr_max_steps = 96
@@ -493,7 +492,6 @@ func _build_test_world() -> void:
 	_reflection_probe.name = "VehicleReflectionProbe"
 	_reflection_probe.position = Vector3(0, 4.0, 0)
 	_reflection_probe.size = Vector3(48.0, 24.0, 48.0)
-	_reflection_probe.resolution = 1
 	_reflection_probe.update_mode = ReflectionProbe.UPDATE_ALWAYS
 	_world_root.add_child(_reflection_probe)
 
