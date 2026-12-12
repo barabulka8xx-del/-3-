@@ -293,6 +293,8 @@ func _add_road_segment(a: Vector3, b: Vector3, width: float, material: Material)
 
 func _terrain_height(x: float, z: float) -> float:
 	# Explicit shoreline: beach is level, sea floor drops below the water plane.
+	if absf(x - 3650.0) < 14.0:
+		return 0.0
 	if x >= 3900.0 and x <= 4400.0:
 		return -0.08
 	if x > 4400.0:
@@ -314,6 +316,12 @@ func _terrain_height(x: float, z: float) -> float:
 func _near_road(x: float, z: float, margin: float) -> bool:
 	if absf(x) < 7.0 + margin:
 		return true
+	for road_x in [-3000.0, -1000.0, 1000.0, 3000.0, 3650.0]:
+		if absf(x - road_x) < 11.0 + margin:
+			return true
+	for road_z in [-3000.0, -1000.0, 1000.0, 3000.0]:
+		if absf(z - road_z) < 11.0 + margin:
+			return true
 	for road_z in [-220.0, -80.0, 80.0, 220.0]:
 		if absf(z - road_z) < 5.5 + margin:
 			return true
@@ -408,13 +416,13 @@ func _build_test_world() -> void:
 
 func _build_road() -> void:
 	var asphalt := _world_material(Color(0.045, 0.052, 0.061), 0.0, 0.94)
-	var road := _world_box(_world_root, Vector3(14.0, 0.16, 720.0), Vector3(0, 0.02, 0), asphalt)
+	var road := _world_box(_world_root, Vector3(14.0, 0.16, 10000.0), Vector3(0, 0.02, 0), asphalt)
 	road.name = "CoastalHighway"
 	var edge_mat := _world_material(Color(0.82, 0.81, 0.74))
 	var line_mat := _world_material(Color(0.96, 0.78, 0.22))
 	for x in [-6.75, 6.75]:
-		_world_box(_world_root, Vector3(0.16, 0.035, 720.0), Vector3(x, 0.12, 0), edge_mat)
-	for z in range(-350, 351, 12):
+		_world_box(_world_root, Vector3(0.16, 0.035, 10000.0), Vector3(x, 0.12, 0), edge_mat)
+	for z in range(-4950, 4951, 60):
 		_world_box(_world_root, Vector3(0.18, 0.035, 5.2), Vector3(0, 0.13, float(z)), line_mat)
 
 func _build_road_network() -> void:
@@ -610,9 +618,9 @@ func _build_roadside_props() -> void:
 	var rail := _world_material(Color(0.30, 0.35, 0.38), 0.72, 0.3)
 	for side in [-1.0, 1.0]:
 		_world_box(_world_root, Vector3(0.8, 0.22, 720.0), Vector3(side * 7.5, 0.02, 0), curb)
-		for z in range(-350, 351, 12):
+		for z in range(-4950, 4951, 80):
 			_world_box(_world_root, Vector3(0.13, 0.8, 0.14), Vector3(side * 10.0, 0.4, float(z)), rail)
-		_world_box(_world_root, Vector3(0.14, 0.15, 720.0), Vector3(side * 10.0, 0.78, 0), rail)
+		_world_box(_world_root, Vector3(0.14, 0.15, 10000.0), Vector3(side * 10.0, 0.78, 0), rail)
 
 func _build_coast_and_hills() -> void:
 	var sand := _world_material(Color(0.72, 0.62, 0.43), 0.0, 0.96)
