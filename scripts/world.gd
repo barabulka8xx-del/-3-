@@ -357,6 +357,7 @@ func _build_test_world() -> void:
 	_build_roadside_props()
 	_build_coast_and_hills()
 	_build_intersection()
+	_build_environment_detail()
 	add_child(_world_root)
 
 func _build_road() -> void:
@@ -627,3 +628,97 @@ func _build_intersection() -> void:
 		dash.material_override = marking
 		dash.position = Vector3(-38.0 + float(i) * 8.0, 0.115, -38)
 		_world_root.add_child(dash)
+
+
+# Extra environmental dressing: instanced meshes keep the scene light on mobile.
+func _build_environment_detail() -> void:
+	var grass_mat := _world_material(Color(0.42, 0.52, 0.24), 0.0, 1.0)
+	var grass_mesh := BoxMesh.new()
+	grass_mesh.size = Vector3(0.10, 0.72, 0.055)
+	var grass_multi := MultiMesh.new()
+	grass_multi.transform_format = MultiMesh.TRANSFORM_3D
+	grass_multi.mesh = grass_mesh
+	var grass_count := 1350
+	grass_multi.instance_count = grass_count
+	var grass_instances := MultiMeshInstance3D.new()
+	grass_instances.name = "CoastalGrassInstances"
+	grass_instances.multimesh = grass_multi
+	grass_instances.material_override = grass_mat
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 90210
+	var placed := 0
+	var attempts := 0
+	while placed < grass_count and attempts < grass_count * 5:
+		attempts += 1
+		var x := rng.randf_range(-345.0, 345.0)
+		var z := rng.randf_range(-345.0, 345.0)
+		# Keep road corridors, the city core, and the sea clear.
+		if absf(x) < 11.0 or absf(x - 285.0) < 55.0:
+			continue
+		var near_road := false
+		for road_z in [-220.0, -80.0, 80.0, 220.0]:
+			if absf(z - road_z) < 9.0:
+				near_road = true
+				break
+		if near_road or (x > -215.0 and x < -80.0 and z > -175.0 and z < 175.0):
+			continue
+		var y := _terrain_height(x, z)
+		var blade := Transform3D()
+		blade.origin = Vector3(x, y + 0.34, z)
+		blade.basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rng.randf_range(0.7, 1.25), rng.randf_range(0.65, 1.2), 1.0))
+		grass_multi.set_instance_transform(placed, blade)
+		placed += 1
+	_world_root.add_child(grass_instances)
+
+	# Low-poly stones and scrub add scale to the open areas without creating hundreds of nodes.
+	var stone_mat := _world_material(Color(0.36, 0.38, 0.32), 0.0, 0.96)
+	var stone_mesh := SphereMesh.new()
+	stone_mesh.radial_segments = 7
+	stone_mesh.rings = 4
+	stone_mesh.radius = 0.8
+	stone_mesh.height = 1.0
+	var stone_multi := MultiMesh.new()
+	stone_multi.transform_format = MultiMesh.TRANSFORM_3D
+	stone_multi.mesh = stone_mesh
+	stone_multi.instance_count = 95
+	var stones := MultiMeshInstance3D.new()
+	stones.name = "ScatteredCoastalStones"
+	stones.multimesh = stone_multi
+	stones.material_override = stone_mat
+	for i in range(95):
+		var x := rng.randf_range(-330.0, 330.0)
+		var z := rng.randf_range(-330.0, 330.0)
+		if absf(x) < 15.0 or absf(x - 285.0) < 48.0:
+			x = -150.0
+		var t := Transform3D()
+		t.origin = Vector3(x, _terrain_height(x, z) + 0.25, z)
+		t.basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rng.randf_range(0.7, 2.2), rng.randf_range(0.35, 0.9), rng.randf_range(0.7, 1.7)))
+		stone_multi.set_instance_transform(i, t)
+	_world_root.add_child(stones)
+
+	# Soft shoreline foam strips break up the perfectly straight beach/water boundary.
+	var foam_mat := _world_material(Color(0.72, 0.82, 0.82), 0.0, 0.42)
+	for i in range(44):
+		var z := -340.0 + float(i) * 15.7
+		var foam := _world_box(_world_root, Vector3(rng.randf_range(1.8, 5.5), 0.025, rng.randf_range(0.35, 0.9)), Vector3(332.0 + rng.randf_range(-2.5, 2.5), -0.12, z), foam_mat)
+		foam.rotation.y = rng.randf_range(-0.28, 0.28)
+
+	# Distant cloud banks give the horizon more depth while remaining inexpensive.
+	var cloud_mat := StandardMaterial3D.new()
+	cloud_mat.albedo_color = Color(0.88, 0.92, 0.96, 0.82)
+	cloud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cloud_mat.roughness = 1.0
+	for i in range(18):
+		var cloud := Node3D.new()
+		cloud.position = Vector3(-330.0 + float(i % 6) * 132.0, 82.0 + float(i % 3) * 7.0, -300.0 + float(i / 6) * 280.0)
+		cloud.rotation.y = float(i) * 0.37
+		for puff in range(3):
+			var puff_mesh := SphereMesh.new()
+			puff_mesh.radius = 8.0 + float((i + puff) % 4) * 2.2
+			puff_mesh.height = puff_mesh.radius * 0.62
+			var puff_node := MeshInstance3D.new()
+			puff_node.mesh = puff_mesh
+			puff_node.material_override = cloud_mat
+			puff_node.position = Vector3(float(puff - 1) * 7.0, float(puff % 2) * 1.5, float(puff % 3) * 3.0)
+			cloud.add_child(puff_node)
+		_world_root.add_child(cloud)
