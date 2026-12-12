@@ -488,19 +488,19 @@ func _build_trees() -> void:
 		var tree := Node3D.new()
 		tree.add_to_group("map_trees")
 		tree.position = Vector3(x, y, z)
-		tree.rotation.y = float(i) * 1.71
-		var scale_v := 0.82 + float(i % 5) * 0.13
+		tree.rotation.y = float(placed - 1) * 1.71
+		var scale_v := 0.82 + float((placed - 1) % 5) * 0.13
 		tree.scale = Vector3.ONE * scale_v
 		var trunk := _world_cylinder(tree, 0.20, 0.31, 3.0, Vector3(0, 1.5, 0), trunk_mat)
 		trunk.name = "Trunk"
-		if i % 4 == 0:
+		if (placed - 1) % 4 == 0:
 			for tier in range(3):
 				var crown := _world_cone(tree, 2.15 - float(tier) * 0.42, 2.5, Vector3(0, 3.0 + float(tier) * 1.25, 0), pine_mat)
 				crown.name = "PineCrown"
 		else:
-			_world_sphere(tree, 2.0, Vector3(0, 3.55, 0), leaf_mats[i % leaf_mats.size()])
-			_world_sphere(tree, 1.45, Vector3(-0.85, 3.0, 0.1), leaf_mats[(i + 1) % leaf_mats.size()])
-			_world_sphere(tree, 1.5, Vector3(0.8, 3.05, -0.15), leaf_mats[(i + 2) % leaf_mats.size()])
+			_world_sphere(tree, 2.0, Vector3(0, 3.55, 0), leaf_mats[(placed - 1) % leaf_mats.size()])
+			_world_sphere(tree, 1.45, Vector3(-0.85, 3.0, 0.1), leaf_mats[((placed - 1) + 1) % leaf_mats.size()])
+			_world_sphere(tree, 1.5, Vector3(0.8, 3.05, -0.15), leaf_mats[((placed - 1) + 2) % leaf_mats.size()])
 		_world_root.add_child(tree)
 
 func _build_city_edge() -> void:
