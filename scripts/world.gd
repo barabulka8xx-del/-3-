@@ -389,12 +389,17 @@ func _build_lighting_environment() -> void:
 	_sun.rotation_degrees = Vector3(-42.0, -32.0, 0.0)
 	_sun.light_color = Color(1.0, 0.91, 0.78)
 	_sun.light_energy = 1.25
+	var mobile := OS.has_feature("mobile")
 	_sun.shadow_enabled = true
-	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	_sun.directional_shadow_max_distance = 180.0
-	_sun.directional_shadow_split_1 = 0.08
-	_sun.directional_shadow_split_2 = 0.22
-	_sun.directional_shadow_split_3 = 0.52
+	if mobile:
+		# One compact shadow range avoids the four-cascade cost on phones.
+		_sun.directional_shadow_max_distance = 65.0
+	else:
+		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		_sun.directional_shadow_max_distance = 180.0
+		_sun.directional_shadow_split_1 = 0.08
+		_sun.directional_shadow_split_2 = 0.22
+		_sun.directional_shadow_split_3 = 0.52
 	add_child(_sun)
 
 	var sky_material := ProceduralSkyMaterial.new()
@@ -414,14 +419,17 @@ func _build_lighting_environment() -> void:
 	_environment.environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	_environment.environment.ambient_light_energy = 0.72
 	# Forward+ screen-space reflections provide view-dependent road/body reflections.
-	_environment.environment.ssr_enabled = true
-	_environment.environment.ssr_max_steps = 96
-	_environment.environment.ssr_fade_in = 0.12
-	_environment.environment.ssr_fade_out = 2.0
-	_environment.environment.ssr_depth_tolerance = 0.2
-	_environment.environment.sdfgi_enabled = true
-	_environment.environment.sdfgi_use_occlusion = true
-	_environment.environment.sdfgi_bounce_feedback = 0.72
+	# Screen-space reflections and SDFGI are desktop-only: both are too costly
+	# for mid-range mobile GPUs and are not supported by the mobile renderer.
+	if not OS.has_feature("mobile"):
+		_environment.environment.ssr_enabled = true
+		_environment.environment.ssr_max_steps = 64
+		_environment.environment.ssr_fade_in = 0.12
+		_environment.environment.ssr_fade_out = 2.0
+		_environment.environment.ssr_depth_tolerance = 0.2
+		_environment.environment.sdfgi_enabled = true
+		_environment.environment.sdfgi_use_occlusion = true
+		_environment.environment.sdfgi_bounce_feedback = 0.55
 	_environment.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_environment.environment.tonemap_exposure = 1.0
 	add_child(_environment)
@@ -435,11 +443,12 @@ func _build_test_world() -> void:
 	ground.name = "Ground"
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const RES := 400
+	# Full-resolution terrain on desktop; a smaller matching heightmap on Android.
+	var terrain_res := 180 if OS.has_feature("mobile") else 400
 	const HALF := 5000.0
-	var step := HALF * 2.0 / float(RES)
-	for zi in range(RES):
-		for xi in range(RES):
+	var step := HALF * 2.0 / float(terrain_res)
+	for zi in range(terrain_res):
+		for xi in range(terrain_res):
 			var x0 := -HALF + float(xi) * step
 			var x1 := x0 + step
 			var z0 := -HALF + float(zi) * step
@@ -459,13 +468,13 @@ func _build_test_world() -> void:
 	terrain.material_override = grass
 	ground.add_child(terrain)
 	var heights := PackedFloat32Array()
-	for zi in range(RES + 1):
-		for xi in range(RES + 1):
+	for zi in range(terrain_res + 1):
+		for xi in range(terrain_res + 1):
 			heights.append(_terrain_height(-HALF + float(xi) * step, -HALF + float(zi) * step))
 	var collision := CollisionShape3D.new()
 	var heightmap := HeightMapShape3D.new()
-	heightmap.map_width = RES + 1
-	heightmap.map_depth = RES + 1
+	heightmap.map_width = terrain_res + 1
+	heightmap.map_depth = terrain_res + 1
 	heightmap.map_data = heights
 	collision.name = "TerrainCollision"
 	collision.shape = heightmap
@@ -487,13 +496,14 @@ func _build_test_world() -> void:
 	_build_remote_forests()
 	_build_satellite_locations()
 	add_child(_world_root)
-	# A compact realtime probe captures nearby asphalt, buildings and sky on the car paint.
-	_reflection_probe = ReflectionProbe.new()
-	_reflection_probe.name = "VehicleReflectionProbe"
-	_reflection_probe.position = Vector3(0, 4.0, 0)
-	_reflection_probe.size = Vector3(48.0, 24.0, 48.0)
-	_reflection_probe.update_mode = ReflectionProbe.UPDATE_ALWAYS
-	_world_root.add_child(_reflection_probe)
+	# Realtime reflection probes are expensive on phones; keep them desktop-only.
+	if not OS.has_feature("mobile"):
+		_reflection_probe = ReflectionProbe.new()
+		_reflection_probe.name = "VehicleReflectionProbe"
+		_reflection_probe.position = Vector3(0, 4.0, 0)
+		_reflection_probe.size = Vector3(48.0, 24.0, 48.0)
+		_reflection_probe.update_mode = ReflectionProbe.UPDATE_ONCE
+		_world_root.add_child(_reflection_probe)
 
 func _build_road() -> void:
 	var asphalt := _world_material(Color(0.045, 0.052, 0.061), 0.0, 0.94)
@@ -503,7 +513,7 @@ func _build_road() -> void:
 	var line_mat := _world_material(Color(0.96, 0.78, 0.22))
 	for x in [-6.75, 6.75]:
 		_world_box(_world_root, Vector3(0.16, 0.035, 10000.0), Vector3(x, 0.12, 0), edge_mat)
-	for z in range(-4950, 4951, 60):
+	for z in range(-4950, 4951, 120 if OS.has_feature("mobile") else 60):
 		_world_box(_world_root, Vector3(0.18, 0.035, 5.2), Vector3(0, 0.13, float(z)), line_mat)
 
 func _build_road_network() -> void:
@@ -511,7 +521,7 @@ func _build_road_network() -> void:
 	var marking := _world_material(Color(0.91, 0.88, 0.77))
 	for z in [-3000.0, -1000.0, 1000.0, 3000.0, -220.0, -80.0, 80.0, 220.0]:
 		_add_road_segment(Vector3(-4900, 0.02, z), Vector3(3850, 0.02, z), 18.0 if absf(z) > 300.0 else 11.0, asphalt)
-		for x in range(-4880, 3850, 90):
+		for x in range(-4880, 3850, 180 if OS.has_feature("mobile") else 90):
 			_world_box(_world_root, Vector3(5.0, 0.035, 0.16), Vector3(float(x), 0.13, z), marking)
 	# Two diagonal scenic links make the map feel like a connected road network, not four dead-end strips.
 	var scenic := [
@@ -526,7 +536,7 @@ func _build_lamps() -> void:
 	var pole_mat := StandardMaterial3D.new()
 	pole_mat.albedo_color = Color(0.12, 0.14, 0.17)
 	pole_mat.metallic = 0.7
-	for z in range(-3000, 3001, 100):
+	for z in range(-3000, 3001, 220 if OS.has_feature("mobile") else 100):
 		for side in [-1.0, 1.0]:
 			var pole := MeshInstance3D.new()
 			var pole_mesh := CylinderMesh.new()
@@ -568,10 +578,11 @@ func _build_trees() -> void:
 	var pine_mat := _world_material(Color(0.045, 0.16, 0.13), 0.0, 1.0)
 	# Dense original forest in the western highlands, with clearings around the roads.
 	var placed := 0
+	var tree_target := 70 if OS.has_feature("mobile") else 190
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41721
 	var attempts := 0
-	while placed < 190 and attempts < 2400:
+	while placed < tree_target and attempts < 2400:
 		attempts += 1
 		var x := rng.randf_range(-270.0, -125.0)
 		var z := rng.randf_range(-338.0, 338.0)
@@ -607,7 +618,7 @@ func _build_city_edge() -> void:
 	var glass := _world_material(Color(0.055, 0.19, 0.25), 0.48, 0.22)
 	var lit := _world_material(Color(0.95, 0.64, 0.29), 0.12, 0.3)
 	var trim := _world_material(Color(0.42, 0.46, 0.48), 0.65, 0.34)
-	for i in range(34):
+	for i in range(18 if OS.has_feature("mobile") else 34):
 		var row := float(i / 6)
 		var col := float(i % 6)
 		var x := -205.0 + col * 24.0
@@ -670,7 +681,7 @@ func _build_city_details() -> void:
 	lit_window.emission_enabled = true
 	lit_window.emission = Color(0.8, 0.38, 0.12)
 	lit_window.emission_energy_multiplier = 0.35
-	for i in range(12):
+	for i in range(6 if OS.has_feature("mobile") else 12):
 		var x := -30.0 - float(i % 2) * 9.0
 		var z := -65.0 + float(i) * 14.0
 		var height := 8.0 + float(i % 4) * 2.5
@@ -699,7 +710,7 @@ func _build_roadside_props() -> void:
 	var rail := _world_material(Color(0.30, 0.35, 0.38), 0.72, 0.3)
 	for side in [-1.0, 1.0]:
 		_world_box(_world_root, Vector3(0.8, 0.22, 720.0), Vector3(side * 7.5, 0.02, 0), curb)
-		for z in range(-4950, 4951, 80):
+		for z in range(-4950, 4951, 180 if OS.has_feature("mobile") else 80):
 			_world_box(_world_root, Vector3(0.13, 0.8, 0.14), Vector3(side * 10.0, 0.4, float(z)), rail)
 		_world_box(_world_root, Vector3(0.14, 0.15, 10000.0), Vector3(side * 10.0, 0.78, 0), rail)
 
@@ -724,8 +735,9 @@ func _build_coast_and_hills() -> void:
 	_world_box(_world_root, Vector3(12, 0.24, 9600), Vector3(3885, 0.12, 0), promenade_mat)
 	var palm_trunk := _world_material(Color(0.36, 0.24, 0.13))
 	var palm_leaf := _world_material(Color(0.12, 0.30, 0.12))
-	for i in range(100):
-		var z := -4900.0 + float(i) * 98.0
+	var palm_count := 35 if OS.has_feature("mobile") else 100
+	for i in range(palm_count):
+		var z := -4900.0 + float(i) * (9800.0 / float(maxi(1, palm_count - 1)))
 		var x := 3780.0 + float(i % 2) * 35.0
 		var palm := Node3D.new()
 		palm.position = Vector3(x, _terrain_height(x, z), z)
@@ -768,7 +780,7 @@ func _build_environment_detail() -> void:
 	var grass_multi := MultiMesh.new()
 	grass_multi.transform_format = MultiMesh.TRANSFORM_3D
 	grass_multi.mesh = grass_mesh
-	var grass_count := 1350
+	var grass_count := 480 if OS.has_feature("mobile") else 1350
 	grass_multi.instance_count = grass_count
 	var grass_instances := MultiMeshInstance3D.new()
 	grass_instances.name = "CoastalGrassInstances"
@@ -803,12 +815,13 @@ func _build_environment_detail() -> void:
 	var stone_multi := MultiMesh.new()
 	stone_multi.transform_format = MultiMesh.TRANSFORM_3D
 	stone_multi.mesh = stone_mesh
-	stone_multi.instance_count = 95
+	var stone_count := 45 if OS.has_feature("mobile") else 95
+	stone_multi.instance_count = stone_count
 	var stones := MultiMeshInstance3D.new()
 	stones.name = "ScatteredCoastalStones"
 	stones.multimesh = stone_multi
 	stones.material_override = stone_mat
-	for i in range(95):
+	for i in range(stone_count):
 		var x := rng.randf_range(-330.0, 330.0)
 		var z := rng.randf_range(-330.0, 330.0)
 		if x > 3750.0 or _near_road(x, z, 2.5) or _inside_city_clearance(x, z, 5.0):
@@ -822,8 +835,9 @@ func _build_environment_detail() -> void:
 
 	# Soft shoreline foam strips break up the perfectly straight beach/water boundary.
 	var foam_mat := _world_material(Color(0.72, 0.82, 0.82), 0.0, 0.42)
-	for i in range(240):
-		var z := -4900.0 + float(i) * 41.0
+	var foam_count := 70 if OS.has_feature("mobile") else 240
+	for i in range(foam_count):
+		var z := -4900.0 + float(i) * (9800.0 / float(maxi(1, foam_count - 1)))
 		var foam := _world_box(_world_root, Vector3(rng.randf_range(8.0, 24.0), 0.025, rng.randf_range(0.8, 2.5)), Vector3(4400.0 + rng.randf_range(-8.0, 8.0), -0.12, z), foam_mat)
 		foam.rotation.y = rng.randf_range(-0.28, 0.28)
 
@@ -832,11 +846,11 @@ func _build_environment_detail() -> void:
 	cloud_mat.albedo_color = Color(0.88, 0.92, 0.96, 0.82)
 	cloud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cloud_mat.roughness = 1.0
-	for i in range(18):
+	for i in range(8 if OS.has_feature("mobile") else 18):
 		var cloud := Node3D.new()
 		cloud.position = Vector3(-330.0 + float(i % 6) * 132.0, 82.0 + float(i % 3) * 7.0, -300.0 + float(i / 6) * 280.0)
 		cloud.rotation.y = float(i) * 0.37
-		for puff in range(3):
+		for puff in range(2 if OS.has_feature("mobile") else 3):
 			var puff_mesh := SphereMesh.new()
 			puff_mesh.radius = 8.0 + float((i + puff) % 4) * 2.2
 			puff_mesh.height = puff_mesh.radius * 0.62
@@ -855,11 +869,11 @@ func _build_large_region_network() -> void:
 	# Four long east-west arterials and four north-south links form a traversable regional grid.
 	for z in [-3000.0, -1000.0, 1000.0, 3000.0]:
 		_add_road_segment(Vector3(-4900, 0.03, z), Vector3(3820, 0.03, z), 18.0, asphalt)
-		for x in range(-4800, 3800, 180):
+		for x in range(-4800, 3800, 300 if OS.has_feature("mobile") else 180):
 			_world_box(_world_root, Vector3(8.0, 0.035, 0.22), Vector3(float(x), 0.14, z), line)
 	for x in [-3000.0, -1000.0, 1000.0, 3000.0]:
 		_add_road_segment(Vector3(x, 0.03, -4900), Vector3(x, 0.03, 4900), 18.0, asphalt)
-		for z in range(-4800, 4800, 180):
+		for z in range(-4800, 4800, 300 if OS.has_feature("mobile") else 180):
 			_world_box(_world_root, Vector3(0.22, 0.035, 8.0), Vector3(x, 0.14, float(z)), line)
 	# Coastal scenic road follows the inside edge of the beach.
 	_add_road_segment(Vector3(3650, 0.03, -4900), Vector3(3650, 0.03, 4900), 15.0, asphalt)
@@ -873,7 +887,8 @@ func _build_remote_forests() -> void:
 	for region in regions:
 		var placed := 0
 		var attempts := 0
-		while placed < 230 and attempts < 1600:
+		var forest_target := 55 if OS.has_feature("mobile") else 230
+		while placed < forest_target and attempts < 1600:
 			attempts += 1
 			var x: float = region.x + rng.randf_range(-650.0, 650.0)
 			var z: float = region.y + rng.randf_range(-650.0, 650.0)
@@ -901,7 +916,7 @@ func _build_satellite_locations() -> void:
 	]
 	for district in districts:
 		var center: Vector2 = district[0]
-		var count: int = district[1]
+		var count: int = int(district[1] * (0.6 if OS.has_feature("mobile") else 1.0))
 		for i in range(count):
 			var row := float(i / 5)
 			var col := float(i % 5)
