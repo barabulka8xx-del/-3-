@@ -378,7 +378,44 @@ func _valid_landmark_site(x: float, z: float, clearance: float) -> bool:
 		return false
 	return true
 
+func _build_lighting_environment() -> void:
+	# A real directional sun drives lighting and the procedural sky.
+	_sun = DirectionalLight3D.new()
+	_sun.name = "Sun"
+	_sun.rotation_degrees = Vector3(-42.0, -32.0, 0.0)
+	_sun.light_color = Color(1.0, 0.91, 0.78)
+	_sun.light_energy = 1.25
+	_sun.shadow_enabled = true
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	_sun.directional_shadow_max_distance = 180.0
+	_sun.directional_shadow_split_1 = 0.08
+	_sun.directional_shadow_split_2 = 0.22
+	_sun.directional_shadow_split_3 = 0.52
+	add_child(_sun)
+
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.10, 0.28, 0.52)
+	sky_material.sky_horizon_color = Color(0.62, 0.78, 0.92)
+	sky_material.ground_bottom_color = Color(0.045, 0.055, 0.065)
+	sky_material.ground_horizon_color = Color(0.32, 0.39, 0.43)
+	sky_material.sun_angle_max = 12.0
+	sky_material.sun_curve = 0.12
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	_environment = WorldEnvironment.new()
+	_environment.name = "WorldEnvironment"
+	_environment.environment = Environment.new()
+	_environment.environment.background_mode = Environment.BG_SKY
+	_environment.environment.sky = sky
+	_environment.environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	_environment.environment.ambient_light_energy = 0.72
+	_environment.environment.reflection_source = Environment.REFLECTION_SOURCE_SKY
+	_environment.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_environment.environment.tonemap_exposure = 1.0
+	add_child(_environment)
+
 func _build_test_world() -> void:
+	_build_lighting_environment()
 	_world_root = Node3D.new()
 	_world_root.name = "PlayableWorld"
 	_world_root.visible = false
@@ -438,6 +475,14 @@ func _build_test_world() -> void:
 	_build_remote_forests()
 	_build_satellite_locations()
 	add_child(_world_root)
+	# A compact realtime probe captures nearby asphalt, buildings and sky on the car paint.
+	var reflection_probe := ReflectionProbe.new()
+	reflection_probe.name = "VehicleReflectionProbe"
+	reflection_probe.position = Vector3(0, 4.0, 0)
+	reflection_probe.size = Vector3(48.0, 24.0, 48.0)
+	reflection_probe.resolution = ReflectionProbe.RESOLUTION_128
+	reflection_probe.update_mode = ReflectionProbe.UPDATE_ALWAYS
+	_world_root.add_child(reflection_probe)
 
 func _build_road() -> void:
 	var asphalt := _world_material(Color(0.045, 0.052, 0.061), 0.0, 0.94)
