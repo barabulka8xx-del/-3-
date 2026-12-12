@@ -56,62 +56,39 @@ func _run_smoke_test() -> void:
 		_fail("Four suspension raycasts were not created")
 		return
 	await create_timer(3.2).timeout
-	if redx_ui.get("current_screen") != "menu":
-		_fail("The loading screen did not transition to the main menu")
+	if redx_ui.get("current_screen") != "game":
+		_fail("The loading screen did not transition directly into the driving HUD")
 		return
-	var ui_root := redx_ui.get("root") as Control
-	var play_button: Button
-	var has_garage := false
-	var has_settings := false
-	for child in ui_root.get_children():
-		if child is Button:
-			if child.text == "ИГРАТЬ":
-				play_button = child
-			elif child.text == "ГАРАЖ":
-				has_garage = true
-			elif child.text == "НАСТРОЙКИ":
-				has_settings = true
-	if play_button == null or not has_garage or not has_settings:
-		_fail("The main menu button list is incomplete")
+	var world := game.get_node_or_null("PlayableWorld")
+	if world == null or not world.visible:
+		_fail("The playable world did not appear after loading")
 		return
-	# Exercise the garage UI and verify that all ten named vehicle choices exist.
-	var garage_button: Button
-	for child in ui_root.get_children():
-		if child is Button and child.text == "ГАРАЖ":
-			garage_button = child
-			break
-	if garage_button == null:
-		_fail("Garage button is missing")
-		return
-	garage_button.pressed.emit()
+	# The current design starts directly in the world; exercise the garage overlay.
+	redx_ui.call("show_garage")
 	await process_frame
-	var garage_text := ""
-	for child in ui_root.get_children():
-		if child is Label:
-			garage_text += child.text + " "
+	if redx_ui.get("current_screen") != "garage":
+		_fail("Garage screen did not open")
+		return
+	var garage_buttons := 0
+	var drive_button: Button
+	for child in redx_ui.get("root").get_children():
+		if child is Button:
+			if child.text.contains("REDLINE GT") or child.text.contains("NIGHTFALL R") or child.text.contains("VORTEX X"):
+				garage_buttons += 1
+			if child.text == "ЕХАТЬ":
+				drive_button = child
+	if drive_button == null:
+		_fail("Garage drive button is missing")
+		return
 	var garage_source := FileAccess.get_file_as_string("res://scripts/ui_controller.gd")
 	for required_name in ["REDLINE GT", "NIGHTFALL R", "VORTEX X", "APEX SEDAN", "STREET SEDAN", "ECLIPSE SUV", "THUNDER SUV", "NOVA VAN", "CARGO SPORT", "TITAN PICKUP"]:
 		if not garage_source.contains(required_name):
 			_fail("Garage vehicle catalogue is missing: " + required_name)
 			return
-	var back_button: Button
-	for child in ui_root.get_children():
-		if child is Button and child.text == "НАЗАД":
-			back_button = child
-			break
-	if back_button == null:
-		_fail("Garage back button is missing")
-		return
-	back_button.pressed.emit()
+	drive_button.pressed.emit()
 	await process_frame
-	# The menu was rebuilt; reacquire its button instead of using a freed Control.
-	play_button = null
-	for child in ui_root.get_children():
-		if child is Button and child.text == "ИГРАТЬ":
-			play_button = child
-			break
-	if play_button == null:
-		_fail("Play button missing after returning from garage")
+	if redx_ui.get("current_screen") != "game":
+		_fail("Garage did not return to the driving HUD")
 		return
 	# Instantiate every GLB through the actual vehicle controller, not just ResourceLoader.
 	for vehicle_index in range(10):
