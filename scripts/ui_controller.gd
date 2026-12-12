@@ -210,7 +210,7 @@ func show_pause() -> void:
 	_panel(_root, Rect2(w * 0.32, h * 0.12, w * 0.36, h * 0.76), Color(0.008, 0.02, 0.035, 0.96), BLUE, 18)
 	_label(_root, "ПАУЗА", Rect2(w * 0.36, h * 0.17, w * 0.28, 48), 28, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	_button(_root, "ПРОДОЛЖИТЬ", Rect2(w * 0.37, h * 0.29, w * 0.26, 44), _resume, true)
-	_button(_root, "ГАРАЖ", Rect2(w * 0.37, h * 0.41, w * 0.26, 42), func(): garage_requested.emit(); show_garage())
+	_button(_root, "ГАРАЖ", Rect2(w * 0.37, h * 0.41, w * 0.26, 42), func(): garage_requested.emit())
 	_button(_root, "НАСТРОЙКИ", Rect2(w * 0.37, h * 0.53, w * 0.26, 42), show_settings)
 	_button(_root, "ПЕРЕЗАПУСК", Rect2(w * 0.37, h * 0.65, w * 0.26, 42), _restart)
 
