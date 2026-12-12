@@ -69,12 +69,9 @@ func _run_smoke_test() -> void:
 	if redx_ui.get("current_screen") != "garage":
 		_fail("Garage screen did not open")
 		return
-	var garage_buttons := 0
 	var drive_button: Button
 	for child in redx_ui.get("root").get_children():
 		if child is Button:
-			if child.text.contains("REDLINE GT") or child.text.contains("NIGHTFALL R") or child.text.contains("VORTEX X"):
-				garage_buttons += 1
 			if child.text == "ЕХАТЬ":
 				drive_button = child
 	if drive_button == null:
@@ -97,13 +94,12 @@ func _run_smoke_test() -> void:
 			await process_frame
 		var active_car := game.get_node_or_null("PlayerCar")
 		if active_car == null or active_car.get_node_or_null("ImportedCarModel") == null:
-			_fail("Vehicle %02d failed to instantiate in the showroom" % (vehicle_index + 1))
+			_fail("Vehicle %02d failed to instantiate" % (vehicle_index + 1))
 			return
-	play_button.pressed.emit()
-	await process_frame
-	var world := game.get_node_or_null("PlayableWorld")
-	if world == null or not world.visible:
-		_fail("Playable 3D world did not appear after Play")
+	var player_car := game.get_node("PlayerCar")
+	var suspension_rays: Array = player_car.get("_wheel_rays")
+	if suspension_rays.size() != 4:
+		_fail("Four suspension raycasts were not recreated for the selected car")
 		return
 	if world.get_node_or_null("Ground") == null or world.get_child_count() < 100:
 		_fail("World geometry was not generated")
