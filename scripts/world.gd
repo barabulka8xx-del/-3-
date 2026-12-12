@@ -36,17 +36,17 @@ func _build_ui() -> void:
 	_ui.name = "RedXUI"
 	_ui.set_script(load("res://scripts/ui_controller.gd"))
 	add_child(_ui)
-	_ui.car_index = _car_index
-	_ui.play_requested.connect(_start_game)
-	_ui.garage_requested.connect(_open_garage)
-	_ui.car_selected.connect(_select_car)
-	_ui.camera_requested.connect(_toggle_camera)
-	_ui.weather_requested.connect(_cycle_weather)
-	_ui.day_requested.connect(_cycle_day)
-	_ui.pause_requested.connect(_pause_game)
-	_ui.resume_requested.connect(_resume_game)
-	_ui.restart_requested.connect(_restart_game)
-	_ui.show_hud()
+	_ui.set("car_index", _car_index)
+	_ui.connect("play_requested", Callable(self, "_start_game"))
+	_ui.connect("garage_requested", Callable(self, "_open_garage"))
+	_ui.connect("car_selected", Callable(self, "_select_car"))
+	_ui.connect("camera_requested", Callable(self, "_toggle_camera"))
+	_ui.connect("weather_requested", Callable(self, "_cycle_weather"))
+	_ui.connect("day_requested", Callable(self, "_cycle_day"))
+	_ui.connect("pause_requested", Callable(self, "_pause_game"))
+	_ui.connect("resume_requested", Callable(self, "_resume_game"))
+	_ui.connect("restart_requested", Callable(self, "_restart_game"))
+	_ui.call("show_hud")
 
 func _build_environment() -> void:
 	var sky_material := ProceduralSkyMaterial.new()
@@ -339,8 +339,8 @@ func _spawn_car() -> void:
 	if is_instance_valid(_car):
 		_car.queue_free()
 	_car = CAR_SCENE.instantiate()
-	_car.car_index = _car_index
-	_car.menu_mode = false
+	_car.set("car_index", _car_index)
+	_car.set("menu_mode", false)
 	_car.name = "PlayerCar"
 	_car.position = Vector3(0, 1.2, 0)
 	add_child(_car)
@@ -350,7 +350,7 @@ func _open_garage() -> void:
 	_is_playing = false
 	if is_instance_valid(_car):
 		_car.freeze = true
-	_ui.show_garage()
+	_ui.call("show_garage")
 
 func _select_car(index: int) -> void:
 	_car_index = clampi(index, 0, CAR_NAMES.size() - 1)
@@ -387,7 +387,7 @@ func _restart_game() -> void:
 
 func _toggle_camera() -> void:
 	if is_instance_valid(_car):
-		_car.toggle_camera()
+		_car.call("toggle_camera")
 
 func _cycle_weather() -> void:
 	_weather_index = (_weather_index + 1) % 3
