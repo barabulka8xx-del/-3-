@@ -304,7 +304,7 @@ func _build_lamps() -> void:
 	var arms: Array[Transform3D] = []
 	for z in range(-4800, 4801, 240):
 		for side in [-1.0, 1.0]:
-			var x := side * 11.5
+			var x: float = side * 11.5
 			poles.append(Transform3D(Basis(), Vector3(x, 3.0, float(z))))
 			arms.append(Transform3D(Basis(), Vector3(x - side * 0.5, 6.0, float(z))))
 	_make_multimesh(pole, poles, "StreetLightPoles")
