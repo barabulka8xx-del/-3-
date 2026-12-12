@@ -218,6 +218,7 @@ func _enhance_car_paint(node: Node) -> void:
 		_enhance_car_paint(child)
 
 func set_menu_camera(enabled: bool) -> void:
+	menu_mode = enabled
 	if not is_instance_valid(_camera_pivot):
 		return
 	var camera := _camera_pivot.get_child(0) as Camera3D
