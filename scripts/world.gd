@@ -493,7 +493,7 @@ func _build_test_world() -> void:
 	_reflection_probe.name = "VehicleReflectionProbe"
 	_reflection_probe.position = Vector3(0, 4.0, 0)
 	_reflection_probe.size = Vector3(48.0, 24.0, 48.0)
-	_reflection_probe.resolution = ReflectionProbe.RESOLUTION_64
+	_reflection_probe.resolution = 1
 	_reflection_probe.update_mode = ReflectionProbe.UPDATE_ALWAYS
 	_world_root.add_child(_reflection_probe)
 
@@ -877,8 +877,8 @@ func _build_remote_forests() -> void:
 		var attempts := 0
 		while placed < 230 and attempts < 1600:
 			attempts += 1
-			var x := region.x + rng.randf_range(-650.0, 650.0)
-			var z := region.y + rng.randf_range(-650.0, 650.0)
+			var x: float = region.x + rng.randf_range(-650.0, 650.0)
+			var z: float = region.y + rng.randf_range(-650.0, 650.0)
 			if x > 3500.0 or _near_road(x, z, 24.0) or _inside_city_clearance(x, z, 24.0):
 				continue
 			var tree := Node3D.new()
