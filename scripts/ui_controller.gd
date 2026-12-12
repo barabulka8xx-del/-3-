@@ -23,6 +23,7 @@ var load_value := 0.0
 var load_done := false
 var current_screen := "loading"
 var speed_label: Label
+var gear_label: Label
 var setting_quality := 3
 var setting_fps := 60
 var setting_sensitivity := 5
@@ -213,9 +214,10 @@ func show_hud() -> void:
 	var pause := _button("Ⅱ", _rect(24, 22, 64, 58), func(): show_pause())
 	pause.add_theme_font_size_override("font_size", 25)
 	speed_label = _label("000 KM/H", _rect(1020, 22, 230, 56), 29, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
-	_label("GEAR 1   /   SPORT", _rect(1030, 76, 220, 22), 11, BLUE, HORIZONTAL_ALIGNMENT_RIGHT)
+	gear_label = _label("GEAR 1   /   SPORT", _rect(1030, 76, 220, 22), 11, BLUE, HORIZONTAL_ALIGNMENT_RIGHT)
 	_button("КАМЕРА", _rect(24, 96, 124, 44), func(): camera_requested.emit())
 	_button("ВРЕМЯ СУТОК", _rect(160, 96, 150, 44), func(): day_requested.emit())
+	_button("ПОГОДА", _rect(320, 96, 124, 44), func(): weather_requested.emit())
 	var left := _button("◀", _rect(24, 570, 112, 116), func(): pass)
 	_bind_hold(left, "steer_left")
 	var right := _button("▶", _rect(146, 570, 112, 116), func(): pass)
@@ -228,6 +230,9 @@ func show_hud() -> void:
 func update_speed(value: float) -> void:
 	if is_instance_valid(speed_label):
 		speed_label.text = "%03d KM/H" % int(value)
+	if is_instance_valid(gear_label):
+		var gear := clampi(int(value / 42.0) + 1, 1, 6)
+		gear_label.text = "GEAR %d   /   SPORT" % gear
 
 func show_pause() -> void:
 	current_screen = "pause"
