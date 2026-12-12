@@ -10,6 +10,7 @@ var _day_index := 0
 var _day_clock := 0.28
 var _sun: DirectionalLight3D
 var _environment: WorldEnvironment
+var _reflection_probe: ReflectionProbe
 var _podium: MeshInstance3D
 var _menu_camera: Camera3D
 var _world_root: Node3D
@@ -55,6 +56,8 @@ func _process(delta: float) -> void:
 			_environment.environment.ambient_light_energy = lerpf(0.28, 0.82, (sin(TAU * _day_clock - PI * 0.5) + 1.0) * 0.5)
 		if is_instance_valid(_car):
 			_ui.call("update_speed", _car.linear_velocity.length() * 3.6)
+			if is_instance_valid(_reflection_probe):
+				_reflection_probe.global_position = _car.global_position + Vector3(0, 4.0, 0)
 
 func _build_showroom() -> void:
 	_menu_camera = Camera3D.new()
@@ -476,13 +479,13 @@ func _build_test_world() -> void:
 	_build_satellite_locations()
 	add_child(_world_root)
 	# A compact realtime probe captures nearby asphalt, buildings and sky on the car paint.
-	var reflection_probe := ReflectionProbe.new()
-	reflection_probe.name = "VehicleReflectionProbe"
-	reflection_probe.position = Vector3(0, 4.0, 0)
-	reflection_probe.size = Vector3(48.0, 24.0, 48.0)
-	reflection_probe.resolution = ReflectionProbe.RESOLUTION_128
-	reflection_probe.update_mode = ReflectionProbe.UPDATE_ALWAYS
-	_world_root.add_child(reflection_probe)
+	_reflection_probe = ReflectionProbe.new()
+	_reflection_probe.name = "VehicleReflectionProbe"
+	_reflection_probe.position = Vector3(0, 4.0, 0)
+	_reflection_probe.size = Vector3(48.0, 24.0, 48.0)
+	_reflection_probe.resolution = ReflectionProbe.RESOLUTION_64
+	_reflection_probe.update_mode = ReflectionProbe.UPDATE_ALWAYS
+	_world_root.add_child(_reflection_probe)
 
 func _build_road() -> void:
 	var asphalt := _world_material(Color(0.045, 0.052, 0.061), 0.0, 0.94)
