@@ -291,24 +291,63 @@ func _add_road_segment(a: Vector3, b: Vector3, width: float, material: Material)
 	segment.rotation.y = atan2(direction.x, direction.z)
 
 func _terrain_height(x: float, z: float) -> float:
-	# A broad, continuous landscape: flat road corridors, rolling foothills and a raised mountain belt.
+	# Explicit shoreline: beach is level, sea floor drops below the water plane.
+	if x >= 232.0 and x <= 333.0:
+		return -0.08
+	if x > 333.0:
+		return -8.0
+	# Keep all designed road corridors level and continuous.
 	var road_flat := absf(x) < 10.0
 	for road_z in [-220.0, -80.0, 80.0, 220.0]:
 		road_flat = road_flat or absf(z - road_z) < 9.0
 	if road_flat:
 		return 0.0
-	var hills := sin(x * 0.010 + z * 0.006) * 3.2 + cos(z * 0.014 - x * 0.008) * 2.4
-	var west_hills := clampf((-x - 105.0) / 220.0, 0.0, 1.0)
-	var west_ridges := west_hills * (sin(z * 0.012) * 13.0 + cos(z * 0.021) * 5.0)
-	var south_rise := clampf((z - 175.0) / 180.0, 0.0, 1.0) * (sin(x * 0.014) * 7.0 + 5.0)
+	var hills := sin(x * 0.010 + z * 0.006) * 2.6 + cos(z * 0.014 - x * 0.008) * 1.8
+	var west_hills := clampf((-x - 95.0) / 185.0, 0.0, 1.0)
+	var west_ridges := west_hills * (sin(z * 0.012) * 11.0 + cos(z * 0.021) * 4.0)
+	var south_rise := clampf((z - 175.0) / 180.0, 0.0, 1.0) * (sin(x * 0.014) * 5.0 + 3.5)
 	return hills + west_ridges + south_rise
+
+func _near_road(x: float, z: float, margin: float) -> bool:
+	if absf(x) < 7.0 + margin:
+		return true
+	for road_z in [-220.0, -80.0, 80.0, 220.0]:
+		if absf(z - road_z) < 5.5 + margin:
+			return true
+	# Scenic links are checked by point-to-segment distance, not by a loose rectangle.
+	for segment in [
+		[Vector2(-245, -330), Vector2(-155, -220)],
+		[Vector2(150, -220), Vector2(285, -115)],
+		[Vector2(-265, 220), Vector2(-175, 330)],
+		[Vector2(155, 220), Vector2(285, 320)]
+	]:
+		var a: Vector2 = segment[0]
+		var b: Vector2 = segment[1]
+		var p := Vector2(x, z)
+		var ab := b - a
+		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+		if p.distance_to(a + ab * t) < 5.0 + margin:
+			return true
+	return false
+
+func _inside_city_clearance(x: float, z: float, margin: float) -> bool:
+	return x > -222.0 - margin and x < -65.0 + margin and z > -205.0 - margin and z < 180.0 + margin
+
+func _valid_landmark_site(x: float, z: float, clearance: float) -> bool:
+	if absf(x) > 345.0 or absf(z) > 345.0:
+		return false
+	if x > 220.0 or _near_road(x, z, clearance):
+		return false
+	if _inside_city_clearance(x, z, clearance):
+		return false
+	return true
 
 func _build_test_world() -> void:
 	_world_root = Node3D.new()
-	_world_root.name = "RedX_OpenWorld"
+	_world_root.name = "PlayableWorld"
 	_world_root.visible = false
 	var ground := StaticBody3D.new()
-	ground.name = "Terrain"
+	ground.name = "Ground"
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const RES := 120
@@ -343,6 +382,7 @@ func _build_test_world() -> void:
 	heightmap.map_width = RES + 1
 	heightmap.map_depth = RES + 1
 	heightmap.map_data = heights
+	collision.name = "TerrainCollision"
 	collision.shape = heightmap
 	collision.scale = Vector3(step, 1.0, step)
 	ground.add_child(collision)
@@ -432,14 +472,19 @@ func _build_trees() -> void:
 	]
 	var pine_mat := _world_material(Color(0.045, 0.16, 0.13), 0.0, 1.0)
 	# Dense original forest in the western highlands, with clearings around the roads.
-	for i in range(190):
-		var x := -325.0 + float((i * 37) % 205)
-		var z := -335.0 + float((i * 61) % 670)
-		if absf(x) < 18.0 or absf(z + 220.0) < 14.0 or absf(z - 80.0) < 13.0:
-			continue
-		if x > -95.0 and z > -180.0 and z < 180.0:
+	var placed := 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41721
+	var attempts := 0
+	while placed < 190 and attempts < 2400:
+		attempts += 1
+		var x := rng.randf_range(-340.0, -95.0)
+		var z := rng.randf_range(-338.0, 338.0)
+		# Trees are only accepted on land, outside every road, the city and the beach.
+		if not _valid_landmark_site(x, z, 7.0):
 			continue
 		var y := _terrain_height(x, z)
+		placed += 1
 		var tree := Node3D.new()
 		tree.position = Vector3(x, y, z)
 		tree.rotation.y = float(i) * 1.71
@@ -504,12 +549,14 @@ func _build_mountains() -> void:
 		_world_material(Color(0.16, 0.21, 0.23), 0.0, 1.0)
 	]
 	var snow := _world_material(Color(0.76, 0.82, 0.84), 0.0, 0.96)
-	for i in range(38):
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var x := side * (235.0 + float(i % 5) * 24.0)
-		var z := -335.0 + float(i) * 18.0
-		var height := 52.0 + float((i * 13) % 7) * 13.0
-		var radius := 24.0 + float(i % 4) * 9.0
+	# Mountain ridge is kept entirely inland on the west side; never place peaks in the sea.
+	for i in range(16):
+		var x := -305.0 - float(i % 3) * 12.0
+		var z := -320.0 + float(i) * 42.0
+		var height := 48.0 + float((i * 13) % 6) * 10.0
+		var radius := 20.0 + float(i % 3) * 5.0
+		if not _valid_landmark_site(x, z, radius + 5.0):
+			continue
 		var mountain := Node3D.new()
 		mountain.position = Vector3(x, _terrain_height(x, z), z)
 		mountain.rotation.y = float(i) * 0.47
@@ -593,12 +640,18 @@ func _build_coast_and_hills() -> void:
 			branch.rotation.x = -0.25
 		_world_root.add_child(palm)
 	var hill_mat := _world_material(Color(0.18, 0.30, 0.15), 0.0, 1.0)
-	for i in range(26):
-		var x := -320.0 + float((i * 47) % 180)
-		var z := -335.0 + float((i * 73) % 670)
-		if absf(z + 220.0) < 25.0 or absf(z - 80.0) < 25.0:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77531
+	var placed := 0
+	var attempts := 0
+	while placed < 26 and attempts < 500:
+		attempts += 1
+		var x := rng.randf_range(-335.0, -105.0)
+		var z := rng.randf_range(-335.0, 335.0)
+		if not _valid_landmark_site(x, z, 24.0):
 			continue
 		var hill := MeshInstance3D.new()
+		placed += 1
 		var sphere := SphereMesh.new()
 		sphere.radius = 18.0 + float(i % 5) * 4.0
 		sphere.height = sphere.radius * 1.25
@@ -653,14 +706,7 @@ func _build_environment_detail() -> void:
 		var x := rng.randf_range(-345.0, 345.0)
 		var z := rng.randf_range(-345.0, 345.0)
 		# Keep road corridors, the city core, and the sea clear.
-		if absf(x) < 11.0 or absf(x - 285.0) < 55.0:
-			continue
-		var near_road := false
-		for road_z in [-220.0, -80.0, 80.0, 220.0]:
-			if absf(z - road_z) < 9.0:
-				near_road = true
-				break
-		if near_road or (x > -215.0 and x < -80.0 and z > -175.0 and z < 175.0):
+		if x > 220.0 or _near_road(x, z, 3.0) or _inside_city_clearance(x, z, 5.0):
 			continue
 		var y := _terrain_height(x, z)
 		var blade := Transform3D()
@@ -688,8 +734,9 @@ func _build_environment_detail() -> void:
 	for i in range(95):
 		var x := rng.randf_range(-330.0, 330.0)
 		var z := rng.randf_range(-330.0, 330.0)
-		if absf(x) < 15.0 or absf(x - 285.0) < 48.0:
-			x = -150.0
+		if x > 220.0 or _near_road(x, z, 2.5) or _inside_city_clearance(x, z, 5.0):
+			x = -265.0 + rng.randf_range(-10.0, 10.0)
+			z = rng.randf_range(-330.0, 330.0)
 		var t := Transform3D()
 		t.origin = Vector3(x, _terrain_height(x, z) + 0.25, z)
 		t.basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rng.randf_range(0.7, 2.2), rng.randf_range(0.35, 0.9), rng.randf_range(0.7, 1.7)))
@@ -700,7 +747,7 @@ func _build_environment_detail() -> void:
 	var foam_mat := _world_material(Color(0.72, 0.82, 0.82), 0.0, 0.42)
 	for i in range(44):
 		var z := -340.0 + float(i) * 15.7
-		var foam := _world_box(_world_root, Vector3(rng.randf_range(1.8, 5.5), 0.025, rng.randf_range(0.35, 0.9)), Vector3(332.0 + rng.randf_range(-2.5, 2.5), -0.12, z), foam_mat)
+		var foam := _world_box(_world_root, Vector3(rng.randf_range(1.8, 5.5), 0.025, rng.randf_range(0.35, 0.9)), Vector3(333.0 + rng.randf_range(-1.5, 1.5), -0.12, z), foam_mat)
 		foam.rotation.y = rng.randf_range(-0.28, 0.28)
 
 	# Distant cloud banks give the horizon more depth while remaining inexpensive.
