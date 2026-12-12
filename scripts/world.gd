@@ -142,6 +142,7 @@ func _build_podium() -> void:
 
 func _spawn_car() -> void:
 	if is_instance_valid(_car):
+		remove_child(_car)
 		_car.queue_free()
 	_car = CAR_SCENE.instantiate()
 	_car.set("car_index", _car_index)
