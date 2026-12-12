@@ -89,11 +89,16 @@ func _run_smoke_test() -> void:
 		return
 	# Instantiate every GLB through the actual vehicle controller, not just ResourceLoader.
 	for vehicle_index in range(10):
-		game.call("_change_car", vehicle_index - int(game.get("_car_index")))
-		await create_timer(0.25).timeout
+		# The first car is already instantiated; respawn only when advancing to another model.
+		if vehicle_index > 0:
+			game.call("_change_car", 1)
+			await create_timer(0.5).timeout
 		var active_car := game.get_node_or_null("PlayerCar")
-		if active_car == null or active_car.get_node_or_null("ImportedCarModel") == null:
-			_fail("Vehicle %02d failed to instantiate" % (vehicle_index + 1))
+		if active_car == null:
+			_fail("Vehicle %02d root node is missing" % (vehicle_index + 1))
+			return
+		if active_car.get_node_or_null("ImportedCarModel") == null:
+			_fail("Vehicle %02d model is missing after initialization (children: %d)" % [vehicle_index + 1, active_car.get_child_count()])
 			return
 	player_car = game.get_node("PlayerCar")
 	suspension_rays = player_car.get("_wheel_rays")
