@@ -377,6 +377,10 @@ func _apply_settings() -> void:
 	Engine.max_fps = setting_fps
 	var scales := [0.62, 0.75, 0.88, 1.0]
 	get_viewport().scaling_3d_scale = scales[setting_quality]
+func _change_car(direction: int) -> void:
+	car_change_requested.emit(direction)
+	car_index = posmod(car_index + direction, CARS.size())
+
 func _change_car_from_pause() -> void:
 	_change_car(1)
 	show_pause()
