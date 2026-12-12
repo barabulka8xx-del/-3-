@@ -99,5 +99,30 @@ func _run_smoke_test() -> void:
 	if player_car.global_position.y < -0.5 or player_car.global_position.y > 1.5:
 		_fail("Car did not settle onto the terrain")
 		return
-	print("REDX SMOKE TEST PASSED: 10 car assets, showroom model, and playable 3D world loaded.")
+
+	# Spatial map audit: every placed tree must be on land and outside roads/city.
+	var trees := get_nodes_in_group("map_trees")
+	if trees.size() < 60:
+		_fail("Too few valid forest trees were generated: " + str(trees.size()))
+		return
+	for tree in trees:
+		var p: Vector3 = tree.global_position
+		if p.x > 220.0 or absf(p.x) < 14.0 or absf(p.z + 220.0) < 13.0 or absf(p.z + 80.0) < 13.0 or absf(p.z - 80.0) < 13.0 or absf(p.z - 220.0) < 13.0:
+			_fail("Tree intersects a road or coastal water: " + str(p))
+			return
+		if game.call("_inside_city_clearance", p.x, p.z, 7.0):
+			_fail("Tree overlaps the city clearance zone: " + str(p))
+			return
+
+	# Mountain centers must stay inland; positive X is the beach/ocean side.
+	var mountains := get_nodes_in_group("map_mountains")
+	if mountains.size() < 8:
+		_fail("Mountain ridge did not generate enough inland peaks")
+		return
+	for mountain in mountains:
+		if mountain.global_position.x >= -250.0:
+			_fail("Mountain entered the coastal/beach exclusion zone: " + str(mountain.global_position))
+			return
+
+	print("REDX SMOKE TEST PASSED: cars, showroom, playable world, and spatial placement audit passed.")
 	quit(0)
