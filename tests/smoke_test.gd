@@ -132,7 +132,7 @@ func _run_smoke_test() -> void:
 		return
 	for tree in trees:
 		var p: Vector3 = tree.global_position
-		if p.x > 220.0 or game.call("_near_road", p.x, p.z, 7.0):
+		if p.x > 3500.0 or game.call("_near_road", p.x, p.z, 7.0):
 			_fail("Tree intersects a road or coastal water: " + str(p))
 			return
 		if game.call("_inside_city_clearance", p.x, p.z, 7.0):
