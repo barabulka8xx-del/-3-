@@ -89,10 +89,6 @@ func _run_smoke_test() -> void:
 	for child in ui_root.get_children():
 		if child is Label:
 			garage_text += child.text + " "
-	for required_name in ["REDLINE GT", "NIGHTFALL R", "VORTEX X", "APEX SEDAN", "STREET SEDAN", "ECLIPSE SUV", "THUNDER SUV", "NOVA VAN", "CARGO SPORT", "TITAN PICKUP"]:
-		# The garage cycles the selected vehicle; the source list is checked directly below.
-		if not garage_text.contains(required_name) and required_name == "REDLINE GT":
-			pass
 	var garage_source := FileAccess.get_file_as_string("res://scripts/ui_controller.gd")
 	for required_name in ["REDLINE GT", "NIGHTFALL R", "VORTEX X", "APEX SEDAN", "STREET SEDAN", "ECLIPSE SUV", "THUNDER SUV", "NOVA VAN", "CARGO SPORT", "TITAN PICKUP"]:
 		if not garage_source.contains(required_name):
@@ -108,6 +104,15 @@ func _run_smoke_test() -> void:
 		return
 	back_button.pressed.emit()
 	await process_frame
+	# The menu was rebuilt; reacquire its button instead of using a freed Control.
+	play_button = null
+	for child in ui_root.get_children():
+		if child is Button and child.text == "ИГРАТЬ":
+			play_button = child
+			break
+	if play_button == null:
+		_fail("Play button missing after returning from garage")
+		return
 	# Instantiate every GLB through the actual vehicle controller, not just ResourceLoader.
 	for vehicle_index in range(10):
 		game.call("_change_car", vehicle_index - int(game.get("_car_index")))
