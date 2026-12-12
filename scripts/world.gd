@@ -22,7 +22,7 @@ func _ready() -> void:
 func _initialize_game() -> void:
 	randomize()
 	# Start with the dedicated sports coupe instead of a random van/truck/SUV.
-	_car_index = 1
+	_car_index = 0
 	_ui = Node.new()
 	_ui.name = "RedXUI"
 	_ui.set_script(load("res://scripts/ui_controller.gd"))
@@ -30,6 +30,8 @@ func _initialize_game() -> void:
 	_ui.set("car_index", _car_index)
 	_ui.connect("play_requested", Callable(self, "_start_game"))
 	_ui.connect("car_change_requested", Callable(self, "_change_car"))
+	_ui.connect("car_selected", Callable(self, "_select_car"))
+	_ui.connect("garage_requested", Callable(self, "_open_garage"))
 	_ui.connect("camera_requested", Callable(self, "_toggle_camera"))
 	_ui.connect("weather_requested", Callable(self, "_cycle_weather"))
 	_ui.connect("day_requested", Callable(self, "_cycle_day"))
@@ -146,6 +148,29 @@ func _spawn_car() -> void:
 	_car.freeze = not _is_playing
 	_car.linear_velocity = Vector3.ZERO
 	_car.angular_velocity = Vector3.ZERO
+
+func _open_garage() -> void:
+	_is_playing = false
+	if is_instance_valid(_car):
+		_car.freeze = true
+		_car.call_deferred("set_menu_camera", true)
+	if is_instance_valid(_world_root):
+		_world_root.visible = false
+	for node in get_tree().get_nodes_in_group("redx_showroom"):
+		if node is VisualInstance3D:
+			node.visible = true
+	if is_instance_valid(_menu_camera):
+		_menu_camera.make_current()
+	if _ui:
+		_ui.call("show_garage")
+
+func _select_car(index: int) -> void:
+	_car_index = clampi(index, 0, CAR_NAMES.size() - 1)
+	_spawn_car()
+	if _ui:
+		_ui.set("car_index", _car_index)
+	if is_instance_valid(_menu_camera):
+		_menu_camera.make_current()
 
 func _change_car(direction: int) -> void:
 	_car_index = posmod(_car_index + direction, CAR_NAMES.size())
