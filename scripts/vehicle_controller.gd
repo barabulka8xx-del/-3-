@@ -149,10 +149,13 @@ func _input(event: InputEvent) -> void:
 		var drag := event as InputEventScreenDrag
 		if _dragging and drag.index == _drag_index:
 			_orbit_camera(drag.relative)
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_dragging = event.pressed
+	elif event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		if mouse.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = mouse.pressed
 	elif event is InputEventMouseMotion and _dragging:
-		_orbit_camera(event.relative)
+		var motion := event as InputEventMouseMotion
+		_orbit_camera(motion.relative)
 
 func _orbit_camera(delta: Vector2) -> void:
 	_camera_pivot.rotation.y -= delta.x * 0.005
