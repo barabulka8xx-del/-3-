@@ -43,7 +43,8 @@ var setting_quality := 3
 var setting_fps := 60
 var setting_sensitivity := 5
 var _settings_from_pause := false
-var _held_actions: Array[String] = []\nvar minimap_display: Control
+var _held_actions: Array[String] = []
+var minimap_display: Control
 
 func _ready() -> void:
 	layer = CanvasLayer.new()
