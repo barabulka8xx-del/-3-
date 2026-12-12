@@ -2,7 +2,7 @@ name: RedX builds
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'redx/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
