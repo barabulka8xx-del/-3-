@@ -1,43 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/world.gd" id="1_world"]
-[ext_resource type="Script" path="res://scripts/weather_controller.gd" id="2_weather"]
-
-[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
-sky_top_color = Color(0.12, 0.29, 0.52, 1)
-sky_horizon_color = Color(0.62, 0.76, 0.88, 1)
-ground_bottom_color = Color(0.12, 0.16, 0.12, 1)
-ground_horizon_color = Color(0.42, 0.5, 0.42, 1)
-sun_angle_max = 28.0
-sun_curve = 0.18
-
-[sub_resource type="Sky" id="Sky_main"]
-sky_material = SubResource("SkyMaterial_main")
-
-[sub_resource type="Environment" id="Environment_main"]
-background_mode = 2
-sky = SubResource("Sky_main")
-ambient_light_source = 3
-ambient_light_color = Color(0.72, 0.78, 0.9, 1)
-ambient_light_energy = 0.72
-tonemap_mode = 2
-fog_enabled = true
-fog_light_color = Color(0.56, 0.68, 0.77, 1)
-fog_density = 0.0015
-fog_sky_affect = 0.12
 
 [node name="RedXWorld" type="Node3D"]
 script = ExtResource("1_world")
-
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_main")
-
-[node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-48, -28, 0)
-light_energy = 1.2
-shadow_enabled = true
-directional_shadow_mode = 1
-directional_shadow_max_distance = 90.0
-
-[node name="WeatherController" type="Node" parent="."]
-script = ExtResource("2_weather")
