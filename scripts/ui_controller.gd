@@ -174,6 +174,7 @@ func show_garage() -> void:
 	list.add_theme_constant_override("separation", 5)
 	scroll.add_child(list)
 	for i in range(CARS.size()):
+		var selected_index := i
 		var item := Button.new()
 		item.custom_minimum_size = Vector2(0, 46)
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -188,7 +189,7 @@ func show_garage() -> void:
 		style.set_corner_radius_all(8)
 		item.add_theme_stylebox_override("normal", style)
 		item.add_theme_stylebox_override("hover", style)
-		item.pressed.connect(func(): car_selected.emit(i))
+		item.pressed.connect(func(): car_selected.emit(selected_index))
 		list.add_child(item)
 	var right_x := list_x + list_w + 28.0
 	var right_w := w - right_x - 34.0
