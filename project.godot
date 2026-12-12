@@ -15,12 +15,13 @@ window/stretch/mode="canvas_items"
 
 [rendering]
 textures/vram_compression/import_etc2_astc=true
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
 textures/default_filters/use_nearest_mipmap_filter=false
-anti_aliasing/quality/msaa_3d=1
+anti_aliasing/quality/msaa_3d=0
+screen_space_reflection/roughness_limiter_enabled=true
 anti_aliasing/quality/screen_space_aa=0
-scaling_3d/scale=0.9
+scaling_3d/scale=0.72
 environment/defaults/default_clear_color=Color(0.008, 0.014, 0.023, 1)
 
 [physics]

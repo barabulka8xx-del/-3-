@@ -56,29 +56,54 @@ func _run_smoke_test() -> void:
 		_fail("Four suspension raycasts were not created")
 		return
 	await create_timer(3.2).timeout
-	if redx_ui.get("current_screen") != "menu":
-		_fail("The loading screen did not transition to the main menu")
+	if redx_ui.get("current_screen") != "game":
+		_fail("The loading screen did not transition directly into the driving HUD")
 		return
-	var ui_root := redx_ui.get("root") as Control
-	var play_button: Button
-	var has_garage := false
-	var has_settings := false
-	for child in ui_root.get_children():
-		if child is Button:
-			if child.text == "ИГРАТЬ":
-				play_button = child
-			elif child.text == "ГАРАЖ":
-				has_garage = true
-			elif child.text == "НАСТРОЙКИ":
-				has_settings = true
-	if play_button == null or not has_garage or not has_settings:
-		_fail("The main menu button list is incomplete")
-		return
-	play_button.pressed.emit()
-	await process_frame
 	var world := game.get_node_or_null("PlayableWorld")
 	if world == null or not world.visible:
-		_fail("Playable 3D world did not appear after Play")
+		_fail("The playable world did not appear after loading")
+		return
+	# The current design starts directly in the world; exercise the garage overlay.
+	redx_ui.call("show_garage")
+	await process_frame
+	if redx_ui.get("current_screen") != "garage":
+		_fail("Garage screen did not open")
+		return
+	var drive_button: Button
+	for child in redx_ui.get("root").get_children():
+		if child is Button:
+			if child.text == "ЕХАТЬ":
+				drive_button = child
+	if drive_button == null:
+		_fail("Garage drive button is missing")
+		return
+	var garage_source := FileAccess.get_file_as_string("res://scripts/ui_controller.gd")
+	for required_name in ["REDLINE GT", "NIGHTFALL R", "VORTEX X", "APEX SEDAN", "STREET SEDAN", "ECLIPSE SUV", "THUNDER SUV", "NOVA VAN", "CARGO SPORT", "TITAN PICKUP"]:
+		if not garage_source.contains(required_name):
+			_fail("Garage vehicle catalogue is missing: " + required_name)
+			return
+	drive_button.pressed.emit()
+	await process_frame
+	if redx_ui.get("current_screen") != "game":
+		_fail("Garage did not return to the driving HUD")
+		return
+	# Instantiate every GLB through the actual vehicle controller, not just ResourceLoader.
+	for vehicle_index in range(10):
+		# The first car is already instantiated; respawn only when advancing to another model.
+		if vehicle_index > 0:
+			game.call("_change_car", 1)
+			await create_timer(0.5).timeout
+		var active_car := game.get_node_or_null("PlayerCar")
+		if active_car == null:
+			_fail("Vehicle %02d root node is missing" % (vehicle_index + 1))
+			return
+		if active_car.get_node_or_null("ImportedCarModel") == null:
+			_fail("Vehicle %02d model is missing after initialization (children: %d)" % [vehicle_index + 1, active_car.get_child_count()])
+			return
+	player_car = game.get_node("PlayerCar")
+	suspension_rays = player_car.get("_wheel_rays")
+	if suspension_rays.size() != 4:
+		_fail("Four suspension raycasts were not recreated for the selected car")
 		return
 	if world.get_node_or_null("Ground") == null or world.get_child_count() < 100:
 		_fail("World geometry was not generated")
@@ -99,5 +124,30 @@ func _run_smoke_test() -> void:
 	if player_car.global_position.y < -0.5 or player_car.global_position.y > 1.5:
 		_fail("Car did not settle onto the terrain")
 		return
-	print("REDX SMOKE TEST PASSED: 10 car assets, showroom model, and playable 3D world loaded.")
+
+	# Spatial map audit: every placed tree must be on land and outside roads/city.
+	var trees := get_nodes_in_group("map_trees")
+	if trees.size() < 60:
+		_fail("Too few valid forest trees were generated: " + str(trees.size()))
+		return
+	for tree in trees:
+		var p: Vector3 = tree.global_position
+		if p.x > 3500.0 or game.call("_near_road", p.x, p.z, 7.0):
+			_fail("Tree intersects a road or coastal water: " + str(p))
+			return
+		if game.call("_inside_city_clearance", p.x, p.z, 7.0):
+			_fail("Tree overlaps the city clearance zone: " + str(p))
+			return
+
+	# Mountain centers must stay inland; positive X is the beach/ocean side.
+	var mountains := get_nodes_in_group("map_mountains")
+	if mountains.size() < 8:
+		_fail("Mountain ridge did not generate enough inland peaks")
+		return
+	for mountain in mountains:
+		if mountain.global_position.x >= -250.0:
+			_fail("Mountain entered the coastal/beach exclusion zone: " + str(mountain.global_position))
+			return
+
+	print("REDX SMOKE TEST PASSED: cars, showroom, playable world, and spatial placement audit passed.")
 	quit(0)
