@@ -234,9 +234,9 @@ func show_garage() -> void:
 	for i in range(stats.size()):
 		var col := i % 2
 		var row := i / 2
-		_label(stats[i][0], _rect(430 + col * 330, 608 + row * 30, 190, 20), 10, Color(0.56, 0.68, 0.78))
-		_label(stats[i][1], _rect(610 + col * 330, 608 + row * 30, 140, 20), 13, Color.WHITE)
-	_button("ЕХАТЬ", _rect(920, 610, 300, 64), func(): play_requested.emit(), true)
+		_label(stats[i][0], _rect(430 + col * 330, 604 + row * 26, 190, 20), 10, Color(0.56, 0.68, 0.78))
+		_label(stats[i][1], _rect(610 + col * 330, 604 + row * 26, 140, 20), 13, Color.WHITE)
+	_button("ЕХАТЬ", _rect(920, 660, 300, 48), func(): play_requested.emit(), true)
 
 func _select_garage_car(index: int) -> void:
 	car_index = clampi(index, 0, CARS.size() - 1)
