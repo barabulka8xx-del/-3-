@@ -11,9 +11,11 @@ extends RigidBody3D
 var _camera_pivot: Node3D
 var _wheel_nodes: Array[Node3D] = []
 var _wheel_rays: Array[RayCast3D] = []
-const SUSPENSION_REST := 0.7
-const SUSPENSION_STIFFNESS := 8500.0
-const SUSPENSION_DAMPING := 1500.0
+const SUSPENSION_REST := 0.72
+const SUSPENSION_STIFFNESS := 18500.0
+const SUSPENSION_DAMPING := 2850.0
+var _wheel_base_positions: Array[Vector3] = []
+var _wheel_spin := 0.0
 var _steer_angle := 0.0
 var _camera_mode := 0
 
@@ -97,30 +99,40 @@ func _build_car_model() -> void:
 	_build_suspension_rays()
 
 func _build_suspension_rays() -> void:
-	for x in [-0.42, 0.42]:
-		for z in [-1.0, 1.0]:
-			var ray := RayCast3D.new()
-			ray.name = "SuspensionRay"
-			ray.position = Vector3(x, 0.4, z)
-			ray.target_position = Vector3(0, -0.9, 0)
-			ray.collision_mask = 1
-			ray.exclude_parent = true
-			ray.enabled = true
-			add_child(ray)
-			_wheel_rays.append(ray)
+	_wheel_rays.clear()
+	_wheel_base_positions.clear()
+	# Rays are aligned to the imported wheel centers, so the suspension
+	# follows the actual model dimensions instead of assuming a tiny wheelbase.
+	for i in range(_wheel_nodes.size()):
+		var wheel := _wheel_nodes[i]
+		var wheel_local := to_local(wheel.global_position)
+		_wheel_base_positions.append(wheel.position)
+		var ray := RayCast3D.new()
+		ray.name = "SuspensionRay_%d" % i
+		ray.position = wheel_local + Vector3.UP * 0.34
+		ray.target_position = Vector3.DOWN * 1.18
+		ray.collision_mask = 1
+		ray.exclude_parent = true
+		ray.enabled = true
+		add_child(ray)
+		_wheel_rays.append(ray)
 
 func _update_suspension() -> void:
-	for ray in _wheel_rays:
+	for i in range(_wheel_rays.size()):
+		var ray := _wheel_rays[i]
 		ray.force_raycast_update()
 		if not ray.is_colliding():
 			continue
-		var hit_distance := ray.global_position.distance_to(ray.get_collision_point())
-		var compression := clampf(SUSPENSION_REST - hit_distance, 0.0, SUSPENSION_REST)
+		var hit_distance := ray.to_local(ray.get_collision_point()).length()
+		var compression := clampf(SUSPENSION_REST - (hit_distance - 0.34), 0.0, 0.42)
+		var wheel := _wheel_nodes[i]
+		var base_position := _wheel_base_positions[i]
+		wheel.position = base_position + Vector3.UP * compression
 		var offset := ray.position
 		var point_velocity := linear_velocity + angular_velocity.cross(offset)
-		var vertical_speed := point_velocity.dot(Vector3.UP)
+		var vertical_speed := point_velocity.dot(global_transform.basis.y)
 		var spring_force := maxf(0.0, compression * SUSPENSION_STIFFNESS - vertical_speed * SUSPENSION_DAMPING)
-		apply_force(Vector3.UP * spring_force, offset)
+		apply_force(global_transform.basis.y * spring_force, offset)
 
 func _collect_wheels(node: Node) -> void:
 	for child in node.get_children():
