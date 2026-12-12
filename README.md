@@ -1,6 +1,6 @@
 # RedX: Open World — Mobile Rebuild
 
-RedX is a free open-world driving prototype for Android, built with Godot 4.3 and the GL Compatibility renderer.
+RedX is a free open-world driving prototype for Android, built with Godot 4.3 using the mobile renderer for Android.
 
 ## Rebuild goals
 
