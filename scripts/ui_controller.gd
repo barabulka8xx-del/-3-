@@ -9,6 +9,8 @@ signal pause_requested
 signal resume_requested
 signal restart_requested
 signal menu_requested
+signal garage_requested
+signal car_selected(index: int)
 
 const CARS := ["REDLINE GT", "NIGHTFALL R", "VORTEX X", "APEX SEDAN", "STREET SEDAN", "ECLIPSE SUV", "THUNDER SUV", "NOVA VAN", "CARGO SPORT", "TITAN PICKUP"]
 const CAR_CLASSES := ["СПОРТКАР", "СПОРТКАР", "СПОРТКАР", "СПОРТСЕДАН", "ЛЕГКОВАЯ", "ВНЕДОРОЖНИК", "ВНЕДОРОЖНИК", "МИНИВЭН", "ФУРГОН", "ПИКАП 4×4"]
@@ -69,7 +71,8 @@ func _process(delta: float) -> void:
 		if load_value >= 1.0:
 			load_done = true
 			await get_tree().create_timer(0.35).timeout
-			show_main_menu()
+			show_hud()
+			play_requested.emit()
 
 func _clear() -> void:
 	_release_all_controls()
@@ -163,42 +166,82 @@ func show_loading() -> void:
 	_label("ПОДГОТОВКА МАШИН И ОКРУЖЕНИЯ", _rect(350, 660, 580, 24), 10, Color(0.55, 0.65, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 
 func show_main_menu() -> void:
-	current_screen = "menu"
-	_clear()
-	_background(0.18)
-	_brand()
-	_label("OPEN WORLD", _rect(48, 145, 350, 28), 12, ORANGE)
-	_label("ТВОЯ ДОРОГА.", _rect(48, 184, 410, 52), 34, Color.WHITE)
-	_label("ТВОИ ПРАВИЛА.", _rect(48, 230, 410, 52), 34, BLUE)
-	_label("Свободная езда начинается здесь.", _rect(50, 292, 380, 30), 13, Color(0.77, 0.83, 0.89))
-	_label("СЕЙЧАС НА ПОДИУМЕ", _rect(50, 365, 360, 24), 11, Color(0.62, 0.74, 0.84))
-	_label(CARS[car_index], _rect(50, 390, 390, 42), 25, Color.WHITE)
-	_label("%s  •  АВТОМОБИЛЬ %02d ИЗ 10" % [CAR_CLASSES[car_index], car_index + 1], _rect(50, 431, 390, 24), 10, ORANGE)
-	_button("ИГРАТЬ", _rect(48, 492, 370, 58), func(): play_requested.emit(), true)
-	_button("ГАРАЖ", _rect(48, 562, 370, 48), func(): show_garage())
-	_button("НАСТРОЙКИ", _rect(48, 620, 370, 48), func(): show_settings())
-	_label("REDX  /  MOBILE EDITION", _rect(960, 674, 270, 20), 10, Color(0.78, 0.84, 0.9), HORIZONTAL_ALIGNMENT_RIGHT)
+	# The game no longer has a separate main menu.
+	play_requested.emit()
+	show_hud()
 
 func show_garage() -> void:
 	current_screen = "garage"
 	_clear()
-	_background(0.3)
-	_brand()
-	_label("ГАРАЖ", _rect(48, 150, 430, 52), 34)
-	_label("ВЫБЕРИ МАШИНУ ДЛЯ СВОЕЙ СЛЕДУЮЩЕЙ ПОЕЗДКИ", _rect(50, 205, 480, 30), 11, Color(0.7, 0.8, 0.88))
-	_label(CARS[car_index], _rect(50, 425, 430, 48), 27, Color.WHITE)
-	_label("%s  •  %02d / 10" % [CAR_CLASSES[car_index], car_index + 1], _rect(50, 472, 430, 26), 12, ORANGE)
-	_label(CAR_DESCRIPTIONS[car_index], _rect(50, 503, 470, 36), 11, Color(0.72, 0.82, 0.9))
-	_button("ПРЕДЫДУЩАЯ", _rect(48, 552, 188, 48), func(): _change_car(-1))
-	_button("СЛЕДУЮЩАЯ", _rect(248, 552, 190, 48), func(): _change_car(1))
-	_button("ВЫБРАТЬ ИГРАТЬ", _rect(48, 612, 390, 52), func(): play_requested.emit(), true)
-	_button("НАЗАД", _rect(48, 674, 130, 34), func(): show_main_menu())
+	var shade := ColorRect.new()
+	shade.color = Color(0.006, 0.012, 0.022, 0.94)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(shade)
+	_label("REDX  /  OPEN WORLD", _rect(38, 20, 420, 34), 19, BLUE)
+	_label("ГАРАЖ", _rect(38, 66, 430, 52), 34, Color.WHITE)
+	_label("ВЫБЕРИ АВТОМОБИЛЬ", _rect(40, 122, 340, 24), 12, Color(0.65, 0.76, 0.86))
+	_button("×", _rect(1190, 22, 52, 48), func(): play_requested.emit())
+	var list_panel := Panel.new()
+	list_panel.position = _rect(38, 158, 350, 520).position
+	list_panel.size = _rect(38, 158, 350, 520).size
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.025, 0.045, 0.066, 0.98)
+	panel_style.border_color = Color(0.12, 0.34, 0.48, 0.9)
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(12)
+	list_panel.add_theme_stylebox_override("panel", panel_style)
+	root.add_child(list_panel)
+	var scroll := ScrollContainer.new()
+	scroll.position = _rect(48, 168, 330, 500).position
+	scroll.size = _rect(48, 168, 330, 500).size
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 7)
+	scroll.add_child(list)
+	for i in range(CARS.size()):
+		var item := Button.new()
+		item.custom_minimum_size = Vector2(0, 58)
+		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		item.text = "%02d   %s\\n       %s" % [i + 1, CARS[i], CAR_CLASSES[i]]
+		item.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		item.focus_mode = Control.FOCUS_NONE
+		item.add_theme_font_size_override("font_size", 13)
+		var item_style := StyleBoxFlat.new()
+		item_style.bg_color = Color(0.12, 0.20, 0.28, 1.0) if i == car_index else Color(0.045, 0.075, 0.105, 1.0)
+		item_style.border_color = ORANGE if i == car_index else Color(0.10, 0.22, 0.31, 1.0)
+		item_style.set_border_width_all(1)
+		item_style.set_corner_radius_all(8)
+		item.add_theme_stylebox_override("normal", item_style)
+		item.add_theme_stylebox_override("hover", item_style)
+		item.add_theme_stylebox_override("pressed", item_style)
+		item.pressed.connect(func(): _select_garage_car(i))
+		list.add_child(item)
+	_label("ВЫБРАННЫЙ АВТОМОБИЛЬ", _rect(430, 158, 500, 26), 12, Color(0.65, 0.76, 0.86))
+	_label(CARS[car_index], _rect(430, 190, 700, 48), 30, Color.WHITE)
+	_label("%s   •   %02d / 10" % [CAR_CLASSES[car_index], car_index + 1], _rect(432, 238, 500, 26), 13, ORANGE)
+	_label("3D-ПРОСМОТР АВТОМОБИЛЯ", _rect(430, 500, 500, 24), 10, Color(0.62, 0.74, 0.84))
+	_label(CAR_DESCRIPTIONS[car_index], _rect(430, 530, 790, 42), 13, Color(0.78, 0.84, 0.9))
+	_label("ХАРАКТЕРИСТИКИ", _rect(430, 578, 260, 24), 12, BLUE)
+	var stats := [
+		["МОЩНОСТЬ", ["520 л.с.", "610 л.с.", "680 л.с.", "340 л.с.", "220 л.с.", "380 л.с.", "420 л.с.", "190 л.с.", "210 л.с.", "310 л.с."][car_index]],
+		["МАКС. СКОРОСТЬ", ["320 км/ч", "335 км/ч", "350 км/ч", "260 км/ч", "210 км/ч", "220 км/ч", "205 км/ч", "175 км/ч", "185 км/ч", "195 км/ч"][car_index]],
+		["РАЗГОН 0–100", ["3,8 сек", "3,4 сек", "3,1 сек", "5,2 сек", "8,4 сек", "6,8 сек", "7,4 сек", "10,2 сек", "9,6 сек", "7,9 сек"][car_index]],
+		["ПРИВОД", ["RWD", "AWD", "AWD", "RWD", "FWD", "AWD", "4×4", "FWD", "RWD", "4×4"][car_index]]
+	]
+	for i in range(stats.size()):
+		var col := i % 2
+		var row := i / 2
+		_label(stats[i][0], _rect(430 + col * 330, 608 + row * 30, 190, 20), 10, Color(0.56, 0.68, 0.78))
+		_label(stats[i][1], _rect(610 + col * 330, 608 + row * 30, 140, 20), 13, Color.WHITE)
+	_button("ЕХАТЬ", _rect(920, 610, 300, 64), func(): play_requested.emit(), true)
 
-func _change_car(direction: int) -> void:
-	car_index = posmod(car_index + direction, CARS.size())
-	car_change_requested.emit(direction)
-	if current_screen == "garage": show_garage()
-	elif current_screen == "menu": show_main_menu()
+func _select_garage_car(index: int) -> void:
+	car_index = clampi(index, 0, CARS.size() - 1)
+	car_selected.emit(car_index)
+	show_garage()
 
 func show_settings() -> void:
 	current_screen = "settings"
@@ -230,8 +273,8 @@ func show_hud() -> void:
 	speed_label = _label("000 KM/H", _rect(1020, 22, 230, 56), 29, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
 	gear_label = _label("GEAR 1   /   SPORT", _rect(1030, 76, 220, 22), 11, BLUE, HORIZONTAL_ALIGNMENT_RIGHT)
 	_button("КАМЕРА", _rect(24, 96, 124, 44), func(): camera_requested.emit())
-	_button("ВРЕМЯ СУТОК", _rect(160, 96, 150, 44), func(): day_requested.emit())
-	_button("ПОГОДА", _rect(320, 96, 124, 44), func(): weather_requested.emit())
+	_button("ВРЕМЯ СУТОК", _rect(296, 96, 150, 44), func(): day_requested.emit())
+	_button("ПОГОДА", _rect(456, 96, 124, 44), func(): weather_requested.emit())
 	var left := _button("◀", _rect(24, 570, 112, 116), func(): pass)
 	_bind_hold(left, "steer_left")
 	var right := _button("▶", _rect(146, 570, 112, 116), func(): pass)
