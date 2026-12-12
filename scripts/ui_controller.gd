@@ -10,7 +10,20 @@ signal resume_requested
 signal restart_requested
 signal menu_requested
 
-const CARS := ["REDLINE GT", "NIGHTFALL R", "VORTEX X", "APEX SEDAN", "STREET SEDAN", "ECLIPSE SUV", "THUNDER SUV", "NOVA VAN", "CARGO SPORT", "TITAN TRUCK"]
+const CARS := ["REDLINE GT", "NIGHTFALL R", "VORTEX X", "APEX SEDAN", "STREET SEDAN", "ECLIPSE SUV", "THUNDER SUV", "NOVA VAN", "CARGO SPORT", "TITAN PICKUP"]
+const CAR_CLASSES := ["СПОРТКАР", "СПОРТКАР", "СПОРТКАР", "СПОРТСЕДАН", "ЛЕГКОВАЯ", "ВНЕДОРОЖНИК", "ВНЕДОРОЖНИК", "МИНИВЭН", "ФУРГОН", "ПИКАП 4×4"]
+const CAR_DESCRIPTIONS := [
+	"Низкий кузов • высокая скорость • точное управление",
+	"Агрессивное купе • мощный разгон • спортивная подвеска",
+	"Футуристичное купе • максимальная динамика",
+	"Спортивный седан • скорость и устойчивость",
+	"Городской седан • комфорт и сбалансированность",
+	"Премиальный SUV • полный характер • высокий клиренс",
+	"Крупный внедорожник • мягкая подвеска • бездорожье",
+	"Пассажирский минивэн • просторный салон",
+	"Городской фургон • практичность и грузовой кузов",
+	"Пикап 4×4 • высокий клиренс • тяговитость"
+]
 const BLUE := Color(0.12, 0.68, 0.94)
 const ORANGE := Color(1.0, 0.34, 0.13)
 const BG := Color(0.012, 0.018, 0.028, 0.94)
@@ -160,7 +173,7 @@ func show_main_menu() -> void:
 	_label("Свободная езда начинается здесь.", _rect(50, 292, 380, 30), 13, Color(0.77, 0.83, 0.89))
 	_label("СЕЙЧАС НА ПОДИУМЕ", _rect(50, 365, 360, 24), 11, Color(0.62, 0.74, 0.84))
 	_label(CARS[car_index], _rect(50, 390, 390, 42), 25, Color.WHITE)
-	_label("АВТОМОБИЛЬ %02d ИЗ 10  /  СЛУЧАЙНЫЙ ВЫБОР" % (car_index + 1), _rect(50, 431, 390, 24), 10, ORANGE)
+	_label("%s  •  АВТОМОБИЛЬ %02d ИЗ 10" % [CAR_CLASSES[car_index], car_index + 1], _rect(50, 431, 390, 24), 10, ORANGE)
 	_button("ИГРАТЬ", _rect(48, 492, 370, 58), func(): play_requested.emit(), true)
 	_button("ГАРАЖ", _rect(48, 562, 370, 48), func(): show_garage())
 	_button("НАСТРОЙКИ", _rect(48, 620, 370, 48), func(): show_settings())
@@ -173,10 +186,11 @@ func show_garage() -> void:
 	_brand()
 	_label("ГАРАЖ", _rect(48, 150, 430, 52), 34)
 	_label("ВЫБЕРИ МАШИНУ ДЛЯ СВОЕЙ СЛЕДУЮЩЕЙ ПОЕЗДКИ", _rect(50, 205, 480, 30), 11, Color(0.7, 0.8, 0.88))
-	_label(CARS[car_index], _rect(50, 455, 430, 48), 27, Color.WHITE)
-	_label("АВТОМОБИЛЬ  %02d  /  10" % (car_index + 1), _rect(50, 500, 430, 26), 12, ORANGE)
-	_button("ПРЕДЫДУЩАЯ", _rect(48, 548, 188, 48), func(): _change_car(-1))
-	_button("СЛЕДУЮЩАЯ", _rect(248, 548, 190, 48), func(): _change_car(1))
+	_label(CARS[car_index], _rect(50, 425, 430, 48), 27, Color.WHITE)
+	_label("%s  •  %02d / 10" % [CAR_CLASSES[car_index], car_index + 1], _rect(50, 472, 430, 26), 12, ORANGE)
+	_label(CAR_DESCRIPTIONS[car_index], _rect(50, 503, 470, 36), 11, Color(0.72, 0.82, 0.9))
+	_button("ПРЕДЫДУЩАЯ", _rect(48, 552, 188, 48), func(): _change_car(-1))
+	_button("СЛЕДУЮЩАЯ", _rect(248, 552, 190, 48), func(): _change_car(1))
 	_button("ВЫБРАТЬ ИГРАТЬ", _rect(48, 612, 390, 52), func(): play_requested.emit(), true)
 	_button("НАЗАД", _rect(48, 674, 130, 34), func(): show_main_menu())
 
